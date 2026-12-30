@@ -15,6 +15,20 @@ test('the page opens offline and recovers', async ({ app, browser, screen }) => 
   await expect(screen.getByRole('heading', 'The person ahead of you was future you.')).toBeVisible();
 });
 
+test('opening offline keeps the chosen language', async ({ app, browser, screen }) => {
+  const stored = (path: string) =>
+    expect.poll(() => browser.evaluate(async (page) => Boolean(await caches.match(page)), path)).toBe(true);
+  await app.open('/en');
+  await stored('/en');
+  await screen.getByRole('link', '日本語').tap();
+  await stored('/ja');
+  await screen.getByRole('link', 'English').tap();
+  await expect(screen.getByRole('link', '日本語')).toBeVisible();
+  await browser.setNetwork('offline');
+  await app.open('/');
+  await expect(screen.getByRole('button', 'I’m in a hurry')).toBeVisible();
+});
+
 test('answers from the server are never stored', async ({ app, browser, screen }) => {
   await app.open('/en');
   await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);

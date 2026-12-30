@@ -1,5 +1,6 @@
 // 電波がなくても画面を開けるようにする。順番と分は必ず API に聞くので、/api は決して保存しない
 const CACHE = 'after-you-v1';
+// 種類（chunks、media など）ごとの上限。書体は数が多いので、一緒に数えると JS や CSS を追い出してしまう
 const MOST_FILES = 200;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -18,8 +19,16 @@ async function keep(request, response) {
   const copy = response.clone();
   const cache = await caches.open(CACHE);
   await cache.put(request, copy);
-  const files = (await cache.keys()).filter(({ url }) => new URL(url).pathname.startsWith('/_next/static/'));
+  const kind = new URL(request.url).pathname.match(/^\/_next\/static\/[^/]+\//)?.[0];
+  if (!kind) return;
+  const files = (await cache.keys()).filter(({ url }) => new URL(url).pathname.startsWith(kind));
   await Promise.all(files.slice(0, Math.max(0, files.length - MOST_FILES)).map((old) => cache.delete(old)));
+}
+
+/** / を開いた人の言語。next.config.ts の redirects と同じく、選んだ言語、ブラウザの言語の順で決める */
+async function home() {
+  const chosen = (await self.cookieStore?.get('lang'))?.value;
+  return `/${chosen ?? (navigator.language.startsWith('ja') ? 'ja' : 'en')}`;
 }
 
 async function page(event) {
@@ -31,6 +40,7 @@ async function page(event) {
     const options = { ignoreSearch: true };
     return (
       (await caches.match(event.request, options)) ??
+      (await caches.match(await home())) ??
       (await caches.match('/ja')) ??
       (await caches.match('/en')) ??
       Response.error()

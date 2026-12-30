@@ -19,6 +19,9 @@ const isNote = (code: unknown): code is Note => typeof code === 'string' && code
 const explain = (error: unknown): Note =>
   typeof error === 'object' && error !== null && 'code' in error && isNote(error.code) ? error.code : 'OFFLINE';
 
+/** 時間をおけば通るかもしれない失敗。ほかは同じことを頼んでも変わらないので、最初からやり直してもらう */
+const PASSING: Note[] = ['OFFLINE', 'UNAVAILABLE', 'SIGN_IN_REQUIRED'];
+
 const lookAround = () =>
   new Promise((done) => setTimeout(done, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1_300));
 
@@ -64,5 +67,8 @@ async function next(command: Command): Promise<Scene> {
 export const perform = (command: Command): Promise<StoryEvent> =>
   next(command).then(
     (scene) => ({ type: 'finished', scene }),
-    (error: unknown) => ({ type: 'failed', note: explain(error), retry: command }),
+    (error: unknown) => {
+      const note = explain(error);
+      return { type: 'failed', note, retry: PASSING.includes(note) ? command : null };
+    },
   );

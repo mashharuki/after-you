@@ -275,6 +275,7 @@ ael.Operation(ref.component("story"), "play") {
         ref.requirement("yield_pays_back")
         ref.requirement("past_self_appears")
         ref.requirement("change_of_mind")
+        ref.requirement("way_out")
         ref.requirement("installable")
     ]
 }

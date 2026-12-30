@@ -85,6 +85,15 @@ def test_giving_up_a_place_pays_the_loan_first():
     earn("debt", 1); once = (owed("debt"), left("debt")); earn("debt", 2)
     ok("ゆずると未来の自分に返し、残りを貯める", (was, once, (owed("debt"), left("debt"))), (4, (2, 0), (0, 2)))
 
+def test_giving_up_a_place_cancels_your_own_request():
+    earn("pal", 5); q, p = queue(["x", "two", "late"]); a = call("two", ASK, (p[1], 22, True)); ok("友だちも出す", call("pal", GIFT, (token(a), 3)), 2)
+    b = call("late", ASK, (p[2], 2, True)); ok("頼んでいる途中でもゆずれる", call("two", ACC, (b, p[1])), 2)
+    ok("自分の頼みは終わり、前借りも消える", (call("x", ACC, (a, p[0])), owed("two"), left("two")), ("ERR ASK_CLOSED", 0, 2))
+    ok("友だちの分は友だちに戻る", left("pal"), 10); ok("分の合計は変わらない", total(), 0)
+    l = call("two2", START, ("calm",)); call("two2", INLINE, (l["queueId"], 8, True))
+    ok("模擬の列でも、借りは二重に引かれない", call("two2", YIELD, (l["queueId"], "coffee"))["wallet"], {"saved": 16, "owed": 0})
+    ok("そのあとも始められる", call("two2", START, ("hurry",))["wallet"], {"saved": 16, "owed": 0})
+
 def test_wallets_and_inner_functions_are_private():
     earn("rich", 4); q, p = queue(["x", "y"]); a = call("y", ASK, (p[1], 2, True))
     ok("内側の関数は直接呼べない", call("y", "select private.swap(%s,%s)", (a, p[0]))[:21], "ERR permission denied")

@@ -172,7 +172,7 @@ end $$;
 -- 入れ替え。列ごとに1件ずつ順に処理し、途中で失敗したら全部なかったことにする
 create function private.swap(p_ask uuid, p_yielder uuid, p_message text default null)
 returns int language plpgsql set search_path = '' as $$
-declare a public.asks; x public.places; y public.places; q public.queues; cost int; have int; pay int; owed int;
+declare a public.asks; x public.places; y public.places; q public.queues; cost int; have int; pay int; owed int; own uuid;
 begin
   select k.* into q from public.queues k join public.places p on p.queue_id = k.id join public.asks s on s.place_id = p.id
     where s.id = p_ask for update of k;
@@ -181,6 +181,12 @@ begin
   select * into x from public.places where id = a.place_id and status = 'waiting' for update;
   select * into y from public.places where id = p_yielder and queue_id = q.id and status = 'waiting' for update;
   if x.id is null or y.id is null or y.slot >= x.slot then raise exception 'LINE_MOVED'; end if;
+  -- ゆずる人が自分も頼んでいたら、その頼みは終わり。先に前借りを消さないと、この後の返済と二重に引かれる
+  select id into own from public.asks where place_id = y.id and status = 'open' for update;
+  if own is not null then
+    perform private.give_back(own, 1000);
+    update public.asks set status = 'closed' where id = own;
+  end if;
   select count(*) * q.minutes_per_person into cost from public.places
     where queue_id = q.id and status = 'waiting' and slot > y.slot and slot <= x.slot;
   select coalesce(sum(minutes), 0) into have from public.contributions where ask_id = a.id;

@@ -36,7 +36,7 @@ export type Command =
   | { do: 'calm' }
   | { do: 'yield'; line: Line; message: MessageKey };
 
-type Status = { kind: 'ready'; note?: Note } | { kind: 'busy' } | { kind: 'failed'; note: Note; retry: Command };
+type Status = { kind: 'ready'; note?: Note } | { kind: 'busy' } | { kind: 'failed'; note: Note; retry: Command | null };
 
 export type State = { scene: Scene; status: Status };
 
@@ -45,7 +45,7 @@ export type StoryEvent =
   | { type: 'noted'; note: Note }
   | { type: 'started'; command: Command }
   | { type: 'finished'; scene: Scene }
-  | { type: 'failed'; note: Note; retry: Command }
+  | { type: 'failed'; note: Note; retry: Command | null }
   | { type: 'restarted' };
 
 /** 電車が出るまでの分。待ち時間がこれより短くなれば間に合う */

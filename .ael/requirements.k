@@ -75,6 +75,13 @@ ael.Requirement("installable") {
     rationale = "依頼 2026-12-30"
 }
 
+ael.Requirement("way_out") {
+    title = "Always a way out"
+    statement = "A failure offers another try only when trying again can help, and otherwise a fresh start."
+    description = "失敗したとき、もう一度で直るものだけ「もう一度」を出し、ほかは最初からやり直せる"
+    rationale = "コードレビュー 2026-12-30"
+}
+
 ael.Requirement("icon_and_covers") {
     title = "Icon and covers"
     statement = "The app ships its own icon and a 16 by 9 cover image in each language."
@@ -150,6 +157,7 @@ impl.Bind(ref.requirement("two_languages")) {
 impl.Bind(ref.requirement("installable")) {
     verified_by = [
         impl.symbol("the_page_opens_offline_and_recovers")
+        impl.symbol("opening_offline_keeps_the_chosen_language")
         impl.symbol("each_language_has_a_manifest_whose_icons_exist")
     ]
 }
@@ -163,4 +171,11 @@ impl.Bind(ref.requirement("icon_and_covers")) {
 
 impl.Bind(ref.requirement("phone_layout")) {
     verified_by = [impl.symbol("neither_language_scrolls_sideways_on_a_phone")]
+}
+
+impl.Bind(ref.requirement("way_out")) {
+    verified_by = [
+        impl.symbol("a_request_that_ended_elsewhere_offers_only_a_fresh_start")
+        impl.symbol("the_page_opens_offline_and_recovers")
+    ]
 }

@@ -120,6 +120,7 @@ impl.Bind(ref.invariant("bystanders_stay")) {
 }
 impl.Bind(ref.invariant("minutes_are_conserved")) {
     verified_by = [
+        impl.symbol("test_giving_up_a_place_cancels_your_own_request")
         impl.symbol("test_random_moves_never_create_minutes")
         impl.symbol("test_two_people_swap_and_nobody_else_moves")
     ]

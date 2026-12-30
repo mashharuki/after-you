@@ -39,7 +39,10 @@ export function Demo({ lang }: { lang: Lang }) {
   const giveWay: Action = [actions.calm, () => run({ do: 'calm' })];
 
   const choices = (): [Action, Action?] => {
-    if (status.kind === 'failed') return [[actions.retry, () => run(status.retry)], restart];
+    if (status.kind === 'failed') {
+      const { retry } = status;
+      return retry ? [[actions.retry, () => run(retry)], restart] : [restart];
+    }
     switch (scene.phase) {
       case 'welcome':
       case 'searching':
