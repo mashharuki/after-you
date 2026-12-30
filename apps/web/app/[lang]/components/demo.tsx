@@ -10,17 +10,11 @@ import { perform } from '@/lib/perform';
 import { type Command, queuesOf, reduce, START, waitOf, walletOf } from '@/lib/story';
 import { tell } from '@/lib/tell';
 import css from '../css/demo.module.css';
+import { Footer } from './footer';
+import { Header } from './header';
 import { Queue } from './queue';
 
 type Action = [label: string, act: () => void];
-
-const OTHER = { ja: { lang: 'en', label: 'English' }, en: { lang: 'ja', label: '日本語' } } as const;
-
-// 次に / を開いたとき、ここで選んだ言語に送る（next.config.ts の redirects）
-const remember = (lang: Lang) => {
-  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store は非同期で、直後のページ移動に間に合わないことがある
-  document.cookie = `lang=${lang}; path=/; max-age=31536000; samesite=lax`;
-};
 
 export function Demo({ lang }: { lang: Lang }) {
   const copy = COPIES[lang];
@@ -86,17 +80,7 @@ export function Demo({ lang }: { lang: Lang }) {
 
   return (
     <main className={css.page}>
-      <header className={css.header}>
-        <h1>{copy.name}</h1>
-        <a
-          href={`/${OTHER[lang].lang}`}
-          hrefLang={OTHER[lang].lang}
-          lang={OTHER[lang].lang}
-          onClick={() => remember(OTHER[lang].lang)}
-        >
-          {OTHER[lang].label}
-        </a>
-      </header>
+      <Header lang={lang} />
       <div className={css.told} aria-live="polite">
         <h2 className={css.title}>{title}</h2>
         <p className={css.sub}>{sub}</p>
@@ -132,7 +116,7 @@ export function Demo({ lang }: { lang: Lang }) {
         <Button className={`${css.button} ${css.main}`} {...button(main)} />
         {other && <Button className={css.button} {...button(other)} />}
       </div>
-      <footer className={css.footer}>{copy.footer}</footer>
+      <Footer lang={lang} />
     </main>
   );
 }

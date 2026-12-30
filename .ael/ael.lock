@@ -278,6 +278,14 @@
         }
       }
     },
+    "operation.screen::choose_language": {
+      "signatures": {
+        "apps::web::app::[lang]::components::header::Header": {
+          "file": "apps/web/app/[lang]/components/header.tsx",
+          "signature_hash": "0872348a115fb8ed5f5cf8ba598f0d99b229b05bafb853e2e90fb6120e65fb97"
+        }
+      }
+    },
     "operation.screen::show_queue": {
       "signatures": {
         "apps::web::app::[lang]::components::queue::Queue": {

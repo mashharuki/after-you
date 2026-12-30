@@ -236,13 +236,14 @@ impl.Bind(ref.component("screen").operation("show_queue")) {
 ael.Operation(ref.component("screen"), "choose_language") {
     title = "Choose the language"
     statement = "Sends the front page to the language picked last, or to the one the browser prefers."
-    description = "/ を開いた人を言語のページへ送る"
+    description = "言語を切り替え、/ を開いた人をその言語のページへ送る"
     satisfies = [
         ref.requirement("two_languages")
     ]
 }
 impl.Bind(ref.component("screen").operation("choose_language")) {
     code = [
+        impl.symbol("Header", file = "apps/web/app/[lang]/components/header.tsx")
         impl.file("apps/web/next.config.ts", purpose = "言語の振り分け")
     ]
 }

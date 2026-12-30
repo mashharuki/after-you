@@ -14,27 +14,6 @@
   color: inherit;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: 14px;
-}
-.header a {
-  padding: 10px 0 10px 16px;
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-}
-.header a:focus-visible {
-  outline: 4px solid #1f4fd8;
-}
-.header h1 {
-  font-size: 20px;
-  font-weight: 900;
-}
-
 /* 場面が替わっても絵とボタンが上下に動かないように、いちばん長い文の高さを空けておく */
 .told {
   --title: clamp(27px, 6.4vw, 42px);
@@ -171,11 +150,6 @@
 }
 .button[aria-disabled] {
   opacity: 0.45;
-}
-
-.footer {
-  margin-top: 28px;
-  font-size: 13px;
 }
 
 @media (max-width: 560px) {
