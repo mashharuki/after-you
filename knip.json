@@ -19,5 +19,5 @@
       "ignore": ["src/**"]
     }
   },
-  "ignoreBinaries": ["psql"]
+  "ignoreBinaries": ["psql", "ael"]
 }

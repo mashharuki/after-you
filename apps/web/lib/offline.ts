@@ -1,4 +1,6 @@
-/** 最初に開いたときは Service Worker がまだ無いので、いま使っているページとファイルをここで保存する */
+/**
+ * 最初に開いたときは Service Worker がまだ無いので、いま使っているページとファイルをここで保存する
+ */
 export async function readyForOffline() {
   if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
   await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });

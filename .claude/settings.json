@@ -11,9 +11,9 @@
       "Bash(pnpm dup)",
       "Bash(pnpm test:db)",
       "Bash(pnpm test:screen)",
-      "Bash(pnpm exec ael check *)",
-      "Bash(pnpm exec ael lock *)",
-      "Bash(pnpm exec ael doc *)",
+      "Bash(ael check *)",
+      "Bash(ael pin)",
+      "Bash(ael doc *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -86,7 +86,6 @@
   },
   "enabledPlugins": {
     "pstack@cursor-plugins": true,
-    "frontend-design@claude-plugins-official": true,
-    "context7@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true
   }
 }

@@ -6,7 +6,7 @@ const MADE_BY = [
   [/^packages\/api-client\/src\//, 'packages/contract/src/index.ts を直して pnpm gen を流す'],
   [/^packages\/contract\/openapi\.json$/, 'packages/contract/src/index.ts を直して pnpm gen を流す'],
   [/^docs\/traceability\.md$/, '.ael/ を直して pnpm trace を流す'],
-  [/^\.ael\/ael\.lock$|^ael\.lock$/, 'pnpm exec ael lock を流す'],
+  [/^\.ael\/ael\.pins$/, 'ael pin を流す'],
   [/^pnpm-lock\.yaml$/, 'package.json を直して pnpm install を流す'],
   [/^\.github\/workflows\/actions\.lock$/, 'uses: を直して gh actions-lock を流す'],
 ];

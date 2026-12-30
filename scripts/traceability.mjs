@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 
-const inspected = execFileSync('ael', ['inspect', '--all', '--json', '--max-tokens', '0'], {
+const inspected = execFileSync('ael', ['inspect', '--all', '--json'], {
   encoding: 'utf8',
   env: { ...process.env, AEL_NO_DAEMON: '1' },
 });
@@ -28,7 +28,10 @@ const problems = [];
 const link = (file, text, line) => `[${text}](<../${file}${line ? `#L${line}` : ''}>)`;
 const cell = (parts) => (parts.length ? parts.join('<br>') : 'なし');
 
-/** 操作の purpose には SQL の関数名を書く。AEL は SQL を読まないので、ここで行を探す */
+/**
+ * 操作の purpose には SQL の関数名を書く。
+ * AEL は SQL を読まないので、ここで行を探す
+ */
 const functionLinks = (file, names) =>
   names.split(' / ').map((name) => {
     const line = read(file)
