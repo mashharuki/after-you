@@ -46,6 +46,8 @@ Develop on Node.js 26 or later. Amplify builds and runs the app on Node.js 24, s
 
 `.github/workflows/actions.lock` pins the commit of every GitHub Action. After changing a `uses:` line, run `gh actions-lock` (`gh extension install github/gh-actions-lock`) and commit the lockfile.
 
+`pnpm install` sets up the git hooks in `lefthook.yml`: a commit formats and lints the staged files, and a push runs `pnpm check`. Skip them once with `LEFTHOOK=0 git push`; CI still runs the same checks.
+
 TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2 (2026-12-30).
 
 Set `AMPLIFY_APP_URL` to the public address when building, so that shared links find the cover image.
