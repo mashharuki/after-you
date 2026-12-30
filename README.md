@@ -46,6 +46,10 @@ TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2
 
 Set `AMPLIFY_APP_URL` to the public address when building, so that shared links find the cover image.
 
+## Languages
+
+This README is in English for the competition judges. Code comments, commit messages and pull requests are in Japanese.
+
 ## License
 
 MIT

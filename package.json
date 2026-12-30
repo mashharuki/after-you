@@ -21,12 +21,12 @@
   },
   "devDependencies": {
     "@0xff-ai/ael": "0.2.0",
-    "@biomejs/biome": "^2.6.12",
+    "@biomejs/biome": "2.6.12",
     "@e2e-dev/web": "0.17.2",
-    "@types/node": "^22.20.8",
+    "@types/node": "22.20.8",
     "e2e": "0.26.1",
-    "jscpd": "^5.5.0",
-    "knip": "^6.59.0",
+    "jscpd": "5.5.0",
+    "knip": "6.59.0",
     "typescript": "6.0.3"
   }
 }

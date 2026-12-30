@@ -11,7 +11,7 @@
     "types": "tsc -p ."
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.99.0",
+    "@hey-api/openapi-ts": "0.99.0",
     "typescript": "6.0.3"
   }
 }
