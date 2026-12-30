@@ -7,6 +7,6 @@
 - 契約: zod + `zod-openapi` → `@hey-api/openapi-ts` でクライアント生成。
 - DB: PostgreSQL（CI は 17）。RPC は PostgREST 形式（`/rest/rpc/<関数>`）。
 - 整形と lint: Biome。未使用: Knip。重複: jscpd（threshold 0）。
-- 要件: AEL 0.2.0 固定。公式サイトは新しい書き方なので `pnpm exec ael doc <名前>` で確かめる。
+- 要件: AEL 0.3.0。npm には無い（0.2.0 の Apple Silicon 版が取り下げられた）。手元は `brew install 0xff-ai/tap/ael`、CI は `check.yml` で版と sha256 を固定。版を上げるときは両方を直す。書き方は `ael doc <名前>`。
 - テスト: Python + psycopg（DB）、`e2e` + `@e2e-dev/web`（画面）。
 - GitHub Actions の版は `.github/workflows/actions.lock` で固定。
