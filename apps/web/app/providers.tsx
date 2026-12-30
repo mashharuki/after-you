@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <Theme theme={neutralTheme}>
+    <Theme theme={neutralTheme} mode="light">
       <LinkProvider component={Link}>{children}</LinkProvider>
     </Theme>
   );

@@ -12,6 +12,7 @@
     "@after-you/contract": "workspace:*",
     "@astryxdesign/core": "0.7.36",
     "@astryxdesign/theme-neutral": "0.7.36",
+    "@aws-amplifygen3/backend-client-js": "1.0.0",
     "@stylexjs/stylex": "^0.19.2",
     "next": "^16.5.3",
     "react": "^19.3.1",
