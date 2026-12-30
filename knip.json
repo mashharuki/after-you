@@ -2,8 +2,16 @@
   "$schema": "./node_modules/knip/schema.json",
   "ignore": ["art/**"],
   "workspaces": {
-    "apps/web": { "entry": ["public/sw.js"] },
+    ".": {
+      "entry": ["e2e.config.ts", "tests/screen/*.e2e.ts", "tests/stand-in/backend.mjs", "scripts/*.mjs"]
+    },
+    "apps/web": {
+      "entry": ["public/sw.js"]
+    },
     "packages/contract": {},
-    "packages/api-client": { "ignore": ["src/**"] }
-  }
+    "packages/api-client": {
+      "ignore": ["src/**"]
+    }
+  },
+  "ignoreBinaries": ["psql"]
 }

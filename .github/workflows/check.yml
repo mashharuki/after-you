@@ -33,3 +33,30 @@ jobs:
       - run: python3 tests/after_you_db.py migrations/*.sql
         env:
           TEST_PG: host=localhost user=postgres password=test
+  screen:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec e2e-web install chromium --with-deps
+      - run: pnpm test:screen
+        env:
+          TEST_PG: host=localhost user=postgres password=test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e
+          path: .e2e
+          include-hidden-files: true

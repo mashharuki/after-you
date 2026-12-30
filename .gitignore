@@ -8,3 +8,5 @@ next-env.d.ts
 /amplify.local.json
 
 .secrets/
+.e2e
+.ael/.gen

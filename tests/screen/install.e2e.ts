@@ -1,0 +1,45 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+const pngSize = (bytes: Buffer) => [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+
+test('the page opens offline and recovers', async ({ app, browser, screen }) => {
+  await app.open('/en');
+  await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);
+  await browser.setNetwork('offline');
+  await browser.reload();
+  await screen.getByRole('button', 'I’m in a hurry').tap();
+  await expect(screen.getByText(/^Could not connect\./)).toBeVisible();
+  await browser.setNetwork('online');
+  await screen.getByRole('button', 'Try again').tap();
+  await expect(screen.getByRole('heading', 'The person ahead of you was future you.')).toBeVisible();
+});
+
+test('answers from the server are never stored', async ({ app, browser, screen }) => {
+  await app.open('/en');
+  await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);
+  await browser.reload();
+  await screen.getByRole('button', 'I’m in a hurry').tap();
+  await expect(screen.getByRole('button', 'Thanks, I’ll go ahead')).toBeVisible();
+  const stored = await browser.evaluate(async () => {
+    const caches_ = await Promise.all((await caches.keys()).map((name) => caches.open(name)));
+    return (await Promise.all(caches_.map((cache) => cache.keys()))).flat().map(({ url }) => new URL(url).pathname);
+  });
+  expect(stored.length).toBeGreaterThan(1);
+  expect(stored.filter((path) => path.startsWith('/api'))).toEqual([]);
+});
+
+test('each language has a manifest whose icons exist', async ({ request }) => {
+  type Manifest = { lang: string; start_url: string; display: string; icons: { src: string; sizes: string }[] };
+  for (const lang of ['ja', 'en']) {
+    const manifest = await (await request.get(`/${lang}/manifest.webmanifest`)).json<Manifest>();
+    expect(manifest).toMatchObject({ lang, start_url: `/${lang}`, display: 'standalone' });
+    for (const { src, sizes } of manifest.icons)
+      expect(pngSize(await (await request.get(src)).body()).join('x')).toBe(sizes);
+  }
+});
+
+test('each language has a 16 by 9 cover', async ({ request }) => {
+  for (const lang of ['ja', 'en'])
+    expect(pngSize(await (await request.get(`/cover-${lang}.png`)).body())).toEqual([1920, 1080]);
+});
