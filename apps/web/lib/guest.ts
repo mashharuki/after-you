@@ -6,6 +6,10 @@ const connect = () =>
 let backend: ReturnType<typeof connect> | undefined;
 let entering: Promise<string> | undefined;
 
+/**
+ * セッション情報を取得する
+ * @returns
+ */
 async function currentSession() {
   backend ??= connect();
   const { data, error } = await backend.auth.getSession();
@@ -13,6 +17,11 @@ async function currentSession() {
   return data.session;
 }
 
+/**
+ * サインイン済みのセッションがあればそのトークンを返す。
+ * なければゲスト登録してトークンを返す
+ * @returns
+ */
 async function enter() {
   const session = await currentSession();
   if (session) return session.access_token;

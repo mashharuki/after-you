@@ -4,8 +4,8 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { COPIES } from '@/lib/copy';
 import { isLang, LANGS } from '@/lib/lang';
-import './css/globals.css';
 import { Providers } from './components/providers';
+import './css/globals.css';
 
 // 日本語の字は 100 以上のファイルに分かれて届くので、先読みはしない
 const zen = Zen_Maru_Gothic({ weight: ['500', '700', '900'], preload: false, variable: '--font-zen' });
@@ -15,6 +15,11 @@ type Props = { params: Promise<{ lang: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 
+/**
+ * metadata
+ * @param param0
+ * @returns
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
@@ -34,6 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export const viewport: Viewport = { themeColor: '#ffcf33' };
 
+/**
+ * Layout コンポーネント。
+ * 各ページの共通レイアウトを提供する。
+ * @param param0
+ * @returns
+ */
 export default async function Layout({ children, params }: Props & { children: ReactNode }) {
   const { lang } = await params;
   return (

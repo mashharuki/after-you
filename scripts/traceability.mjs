@@ -28,7 +28,10 @@ const problems = [];
 const link = (file, text, line) => `[${text}](<../${file}${line ? `#L${line}` : ''}>)`;
 const cell = (parts) => (parts.length ? parts.join('<br>') : 'なし');
 
-/** 操作の purpose には SQL の関数名を書く。AEL は SQL を読まないので、ここで行を探す */
+/**
+ * 操作の purpose には SQL の関数名を書く。
+ * AEL は SQL を読まないので、ここで行を探す
+ */
 const functionLinks = (file, names) =>
   names.split(' / ').map((name) => {
     const line = read(file)
