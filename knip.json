@@ -3,7 +3,13 @@
   "ignore": ["art/**"],
   "workspaces": {
     ".": {
-      "entry": ["e2e.config.ts", "tests/screen/*.e2e.ts", "tests/stand-in/backend.mjs", "scripts/*.mjs"]
+      "entry": [
+        "e2e.config.ts",
+        "tests/screen/*.e2e.ts",
+        "tests/stand-in/backend.mjs",
+        "scripts/*.mjs",
+        ".claude/**/*.mjs"
+      ]
     },
     "apps/web": {
       "entry": ["public/sw.js"]

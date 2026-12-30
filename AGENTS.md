@@ -1,6 +1,6 @@
 # AGENTS.md
 
-After You（お先にどうぞ）は、列をゆずると「分」が貯まり、急ぐ日の自分が使えるアプリです。AWS の大会「Amplify Your Ideas」に出します。構成とコマンドの一覧は [README.md](README.md) にあります。
+After You（お先にどうぞ）は、列をゆずると「分」が貯まり、急ぐ日の自分が使えるアプリです。AWS の大会「Amplify Your Ideas」に出します。構成とコマンドの一覧は [README.md](README.md) に、締切と提出物は [大会のルール](.claude/rules/hackathon.md) にあります。
 
 ## 変えてはいけないこと
 
@@ -24,6 +24,14 @@ After You（お先にどうぞ）は、列をゆずると「分」が貯まり�
 - **依存**: 版は範囲にせず固定する。TypeScript は 6.0.3 のまま上げない（API クライアントの生成が 7 で動かなかった）。
 
 バグを直すときは、先に失敗するテストを書く。
+
+DB を触る前は [database.md](.claude/rules/database.md)、画面と API を触る前は [screens.md](.claude/rules/screens.md) を読む。
+
+## Claude Code の設定
+
+- **スキル**: 機能を足すときは `add-feature`、発見や費用を残すときは `record-build-note`、提出の前は `submission-check`、画面テストは `e2e`、AWS は公式の `aws-amplify`（各自で入れる）。
+- **hooks**: 道具が作るファイルの手直しと、チェックを飛ばす git を止める。AWS を変えるコマンドと強制 push は人に聞く。直したファイルは Biome で整える。
+- クラウドのプロジェクトのスレッドでは hooks と権限の設定が動かない。同じ約束を自分で守る。
 
 ## 確かめ方
 

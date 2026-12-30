@@ -27,6 +27,8 @@ The app can be installed on a phone. Without a connection it still opens, but th
 - `tests/screen`: plays the whole story on a phone-sized browser with [e2e](https://e2e.com/)
 - `tests/stand-in`: the backend those screen tests talk to. PostgreSQL and PostgREST are real; only the sign-in is faked
 - `.ael`: requirements and rules, bound to code and tests with [AEL](https://ael.sh/)
+- `.claude`: rules, hooks, plugins and skills for working on this repository with Claude Code
+- `docs/build-notes.md`: what surprised us, what it costs and what visitors said, written down as it happens (in Japanese)
 - `docs/traceability.md`: the table of requirements, code and tests (in Japanese), generated from `.ael`
 
 ## Commands

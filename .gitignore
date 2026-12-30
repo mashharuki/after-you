@@ -12,3 +12,4 @@ next-env.d.ts
 .ael/.gen
 # next dev が書き出す
 apps/web/AGENTS.md
+.claude/settings.local.json
