@@ -30,6 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: pip install "psycopg[binary]"
-      - run: python3 tests/after_you_db.py migrations/*_after_you.sql
+      - run: python3 tests/after_you_db.py migrations/*.sql
         env:
           TEST_PG: host=localhost user=postgres password=test

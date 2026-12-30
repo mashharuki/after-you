@@ -4,3 +4,7 @@ node_modules
 next-env.d.ts
 .env*
 *.tsbuildinfo
+
+/amplify.local.json
+
+.secrets/

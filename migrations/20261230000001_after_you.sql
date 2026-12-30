@@ -30,7 +30,7 @@ create table public.minute_lots (
   source text not null check (source in ('yielded', 'future')),
   minutes int not null check (minutes > 0),
   minutes_left int not null check (minutes_left between 0 and minutes),
-  message_key text,                   -- 未来の自分への一言（決まった文の番号）
+  message_key text check (message_key in ('coffee', 'cheer')),  -- 未来の自分への、決まった一言
   earned_at timestamptz not null default now()
 );
 create index lots_fifo on public.minute_lots (owner_id, realm, earned_at) where minutes_left > 0;
@@ -62,6 +62,8 @@ create table public.contributions (   -- 頼みに集まった分
   minutes int not null check (minutes > 0),
   created_at timestamptz not null default now()
 );
+create index contributions_by_ask on public.contributions (ask_id);
+create index contributions_by_lot on public.contributions (lot_id);
 
 create table public.swaps (
   ask_id uuid primary key references public.asks,
@@ -168,7 +170,7 @@ begin
 end $$;
 
 -- 入れ替え。列ごとに1件ずつ順に処理し、途中で失敗したら全部なかったことにする
-create function private.swap(p_ask uuid, p_yielder uuid)
+create function private.swap(p_ask uuid, p_yielder uuid, p_message text default null)
 returns int language plpgsql set search_path = '' as $$
 declare a public.asks; x public.places; y public.places; q public.queues; cost int; have int; pay int; owed int;
 begin
@@ -193,8 +195,8 @@ begin
     update public.future_loans set outstanding = outstanding - pay where owner_id = y.user_id and realm = q.realm;
   end if;
   if cost > pay then
-    insert into public.minute_lots (owner_id, realm, source, minutes, minutes_left)
-      values (y.user_id, q.realm, 'yielded', cost - pay, cost - pay);
+    insert into public.minute_lots (owner_id, realm, source, minutes, minutes_left, message_key)
+      values (y.user_id, q.realm, 'yielded', cost - pay, cost - pay, p_message);
   end if;
   insert into public.swaps (ask_id, asker_place_id, yielder_place_id, minutes) values (a.id, x.id, y.id, cost);
   update public.asks set status = 'done' where id = a.id;
@@ -203,22 +205,12 @@ begin
 end $$;
 
 -- ゆずる本人が「いいよ」を押したときだけ動く
-create function public.accept_ask(p_ask uuid, p_my_place uuid)
+create function public.accept_ask(p_ask uuid, p_my_place uuid, p_message text default null)
 returns int language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from public.places where id = p_my_place and user_id = (select auth.uid())) then
     raise exception 'NOT_YOUR_PLACE'; end if;
-  return private.swap(p_ask, p_my_place);
-end $$;
-
--- 模擬の客は自動で「いいよ」と答える。模擬の列の、自分の頼みにだけ使える
-create function public.accept_by_demo(p_ask uuid, p_demo_place uuid)
-returns int language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (select 1 from public.asks a join public.places p on p.id = p_demo_place join public.queues q on q.id = p.queue_id
-    where a.id = p_ask and a.user_id = (select auth.uid()) and p.user_id is null and q.realm = 'demo') then
-    raise exception 'DEMO_ONLY'; end if;
-  return private.swap(p_ask, p_demo_place);
+  return private.swap(p_ask, p_my_place, p_message);
 end $$;
 
 create function public.close_ask(p_ask uuid)
@@ -232,4 +224,4 @@ end $$;
 
 revoke execute on all functions in schema public from public;
 revoke execute on all functions in schema private from public;
-grant execute on function public.open_ask, public.gift_minutes, public.accept_ask, public.accept_by_demo, public.close_ask to authenticated;
+grant execute on function public.open_ask, public.gift_minutes, public.accept_ask, public.close_ask to authenticated;
