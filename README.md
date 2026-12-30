@@ -48,7 +48,7 @@ Set `AMPLIFY_APP_URL` to the public address when building, so that shared links 
 
 ## Languages
 
-This README is in English for the competition judges. Code comments, commit messages and pull requests are in Japanese.
+This README is in English for the competition judges. Code comments, commit messages and pull requests are in Japanese. The first commits, made before this rule, are in English.
 
 ## License
 

@@ -81,7 +81,11 @@ export function reduce(state: State, event: StoryEvent): State {
         status: { kind: 'failed', note: event.note, retry: event.retry },
       };
     case 'restarted':
-      return { scene: { phase: 'welcome', wallet: walletOf(scene) }, status: { kind: 'ready' } };
+      // 返事だけが届かず、サーバーでは分が動いていることがある。失敗のあとは古い数字を見せない
+      return {
+        scene: { phase: 'welcome', wallet: state.status.kind === 'failed' ? null : walletOf(scene) },
+        status: { kind: 'ready' },
+      };
   }
 }
 

@@ -141,6 +141,10 @@
         "tests::screen::story.e2e::a_request_that_ended_elsewhere_offers_only_a_fresh_start": {
           "file": "tests/screen/story.e2e.ts",
           "body_hash": "29b69c459f022b0ab19da6140e7fb7fd9b183b52b3fb4af016ea7fc7dd786db5"
+        },
+        "tests::screen::story.e2e::starting_over_after_a_lost_answer_hides_the_old_minutes": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "1db165b9026d92fc112aafc0dc2e4cb6969684cf21959fb656e56c5eaa506b61"
         }
       }
     },

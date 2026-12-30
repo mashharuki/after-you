@@ -78,7 +78,7 @@ ael.Requirement("installable") {
 ael.Requirement("way_out") {
     title = "Always a way out"
     statement = "A failure offers another try only when trying again can help, and otherwise a fresh start."
-    description = "失敗したとき、もう一度で直るものだけ「もう一度」を出し、ほかは最初からやり直せる"
+    description = "失敗したとき、もう一度で直るものだけ「もう一度」を出し、ほかは最初からやり直せる。やり直すときに古い数字は見せない"
     rationale = "コードレビュー 2026-12-30"
 }
 
@@ -176,6 +176,7 @@ impl.Bind(ref.requirement("phone_layout")) {
 impl.Bind(ref.requirement("way_out")) {
     verified_by = [
         impl.symbol("a_request_that_ended_elsewhere_offers_only_a_fresh_start")
+        impl.symbol("starting_over_after_a_lost_answer_hides_the_old_minutes")
         impl.symbol("the_page_opens_offline_and_recovers")
     ]
 }

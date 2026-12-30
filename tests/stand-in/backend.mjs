@@ -29,7 +29,13 @@ psql(
 // Linux 以外の Docker は仮想マシンの中で動き、localhost がこの機械を指さない
 const linux = process.platform === 'linux';
 const network = linux ? ['--network', 'host'] : ['-p', `127.0.0.1:${REST_PORT}:${REST_PORT}`];
-const dbHost = linux ? 'localhost' : 'host.docker.internal';
+const [host, port] = execFileSync('psql', [`${pg} dbname=postgres`, '-qXAt', '-c', '\\echo :HOST :PORT'], {
+  encoding: 'utf8',
+})
+  .trim()
+  .split(' ');
+const onThisMachine = host.startsWith('/') || ['localhost', '127.0.0.1', '::1'].includes(host);
+const dbHost = onThisMachine ? (linux ? 'localhost' : 'host.docker.internal') : host;
 
 const rest = spawn(
   'docker',
@@ -44,7 +50,7 @@ const rest = spawn(
     stdio: ['ignore', 'ignore', 'inherit'],
     env: {
       ...process.env,
-      PGRST_DB_URI: `postgres://authenticator:${password}@${dbHost}:5432/after_you_e2e`,
+      PGRST_DB_URI: `postgres://authenticator:${password}@${dbHost}:${port}/after_you_e2e`,
       PGRST_JWT_SECRET: secret,
       PGRST_DB_SCHEMAS: 'public',
       PGRST_DB_ANON_ROLE: 'anon',

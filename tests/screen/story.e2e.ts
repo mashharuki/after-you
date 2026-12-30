@@ -66,6 +66,21 @@ test('nothing asks for a name or an email', async ({ app, screen, browser }) => 
   await expect(browser.locator('input, form')).toHaveCount(0);
 });
 
+test('starting over after a lost answer hides the old minutes', async ({ app, screen, browser }) => {
+  await app.open('/en');
+  await press(screen, 'I’m in a hurry');
+  await heading(screen, 'The person ahead of you was future you.');
+  await browser.route('**/accept', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await press(screen, 'Thanks, I’ll go ahead');
+  await press(screen, 'Start over');
+  await expect(browser.locator('dd')).toHaveText(['10 min', '―', '―']);
+  await press(screen, 'I’m in a hurry');
+  await numbers(browser, 10, 0, 8);
+});
+
 test('a request that ended elsewhere offers only a fresh start', async ({ app, screen, browser }) => {
   await app.open('/en');
   await press(screen, 'I’m in a hurry');
