@@ -42,6 +42,10 @@ node art/render.cjs   # redraw icons and covers (needs Playwright)
 
 After changing `.ael` or a test bound to it, run `pnpm exec ael lock` and `pnpm trace`, and commit both results. `ael check` reports uncommitted changes to `.ael` with exit code 3 on purpose. AEL checks that the bound code and tests exist and have not changed since the lock; it does not run them. The seven warnings it prints are the requirements that are not built yet.
 
+Develop on Node.js 26 or later. Amplify builds and runs the app on Node.js 24, so the types in `apps/web` stay on 24 and CI runs the screen tests on both.
+
+`.github/workflows/actions.lock` pins the commit of every GitHub Action. After changing a `uses:` line, run `gh actions-lock` (`gh extension install github/gh-actions-lock`) and commit the lockfile.
+
 TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2 (2026-12-30).
 
 Set `AMPLIFY_APP_URL` to the public address when building, so that shared links find the cover image.
