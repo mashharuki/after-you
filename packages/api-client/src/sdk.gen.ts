@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { OpenAskData, OpenAskErrors, OpenAskResponses } from './types.gen';
+import type { AcceptAskData, AcceptAskErrors, AcceptAskResponses, CloseAskData, CloseAskErrors, CloseAskResponses, OpenAskData, OpenAskErrors, OpenAskResponses, StartDemoData, StartDemoErrors, StartDemoResponses, YieldPlaceData, YieldPlaceErrors, YieldPlaceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -18,6 +18,35 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
+/**
+ * 自分だけの模擬の列に並ぶ。前の模擬の列は閉じる
+ */
+export const startDemo = <ThrowOnError extends boolean = false>(options: Options<StartDemoData, ThrowOnError>): RequestResult<StartDemoResponses, StartDemoErrors, ThrowOnError> => (options.client ?? client).post<StartDemoResponses, StartDemoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/demo',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 模擬の列で、いちばん後ろの急いでいる人にゆずる
+ */
+export const yieldPlace = <ThrowOnError extends boolean = false>(options: Options<YieldPlaceData, ThrowOnError>): RequestResult<YieldPlaceResponses, YieldPlaceErrors, ThrowOnError> => (options.client ?? client).post<YieldPlaceResponses, YieldPlaceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/queues/{id}/yield',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 急いでいると頼む。過去の自分が払い、足りなければ未来の自分から借りられる
+ */
 export const openAsk = <ThrowOnError extends boolean = false>(options: Options<OpenAskData, ThrowOnError>): RequestResult<OpenAskResponses, OpenAskErrors, ThrowOnError> => (options.client ?? client).post<OpenAskResponses, OpenAskErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/asks',
@@ -26,4 +55,22 @@ export const openAsk = <ThrowOnError extends boolean = false>(options: Options<O
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * 模擬の列で、相手が「いいよ」と答えて入れ替わる
+ */
+export const acceptAsk = <ThrowOnError extends boolean = false>(options: Options<AcceptAskData, ThrowOnError>): RequestResult<AcceptAskResponses, AcceptAskErrors, ThrowOnError> => (options.client ?? client).post<AcceptAskResponses, AcceptAskErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/asks/{id}/accept',
+    ...options
+});
+
+/**
+ * 頼むのをやめる。集まった分は元に戻る
+ */
+export const closeAsk = <ThrowOnError extends boolean = false>(options: Options<CloseAskData, ThrowOnError>): RequestResult<CloseAskResponses, CloseAskErrors, ThrowOnError> => (options.client ?? client).post<CloseAskResponses, CloseAskErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/asks/{id}/close',
+    ...options
 });

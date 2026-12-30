@@ -4,8 +4,24 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}/api/v1` | (string & {});
 };
 
+export type StartDemoBody = {
+    /**
+     * hurry は急ぐ日、calm はゆずれる日
+     */
+    scene: 'hurry' | 'calm';
+};
+
+export type YieldBody = {
+    message: MessageKey;
+};
+
+/**
+ * 未来の自分への、決まった一言
+ */
+export type MessageKey = 'coffee' | 'cheer';
+
 export type OpenAskBody = {
-    placeId: string;
+    queueId: string;
     /**
      * ほしい分数
      */
@@ -16,15 +32,130 @@ export type OpenAskBody = {
     borrow?: boolean;
 };
 
-export type Ask = {
-    askId: string;
-    shareUrl: string;
+export type Line = {
+    queueId: string;
+    minutesPerPerson: number;
+    /**
+     * 前から順。名前は返さない
+     */
+    people: Array<{
+        placeId: string;
+        me: boolean;
+    }>;
+    wallet: {
+        /**
+         * ゆずって貯めた分
+         */
+        saved: number;
+        /**
+         * 未来の自分に借りている分
+         */
+        owed: number;
+    };
 };
 
 export type ApiError = {
-    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_YOUR_PLACE' | 'UNAVAILABLE';
+    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'UNAVAILABLE';
     message: string;
 };
+
+export type Ask = {
+    askId: string;
+    /**
+     * 分を出してくれた自分。古い順
+     */
+    helpers: Array<Helper>;
+    /**
+     * 集まった分で入れ替われる、いちばん前の人
+     */
+    yielderPlaceId: string | null;
+};
+
+export type Helper = {
+    kind: 'past_self';
+    minutes: number;
+    earnedAt: string;
+    message: MessageKey | null;
+} | {
+    kind: 'future_self';
+    minutes: number;
+};
+
+export type StartDemoData = {
+    body: StartDemoBody;
+    path?: never;
+    query?: never;
+    url: '/demo';
+};
+
+export type StartDemoErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type StartDemoError = StartDemoErrors[keyof StartDemoErrors];
+
+export type StartDemoResponses = {
+    /**
+     * 並んだ列
+     */
+    201: Line;
+};
+
+export type StartDemoResponse = StartDemoResponses[keyof StartDemoResponses];
+
+export type YieldPlaceData = {
+    body: YieldBody;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/queues/{id}/yield';
+};
+
+export type YieldPlaceErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type YieldPlaceError = YieldPlaceErrors[keyof YieldPlaceErrors];
+
+export type YieldPlaceResponses = {
+    /**
+     * ゆずった後の列
+     */
+    200: Line;
+};
+
+export type YieldPlaceResponse = YieldPlaceResponses[keyof YieldPlaceResponses];
 
 export type OpenAskData = {
     body: OpenAskBody;
@@ -42,15 +173,101 @@ export type OpenAskErrors = {
      * サインインが必要
      */
     401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
 };
 
 export type OpenAskError = OpenAskErrors[keyof OpenAskErrors];
 
 export type OpenAskResponses = {
     /**
-     * 頼みを作った
+     * 頼みと、分を出してくれた自分
      */
     201: Ask;
 };
 
 export type OpenAskResponse = OpenAskResponses[keyof OpenAskResponses];
+
+export type AcceptAskData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/asks/{id}/accept';
+};
+
+export type AcceptAskErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type AcceptAskError = AcceptAskErrors[keyof AcceptAskErrors];
+
+export type AcceptAskResponses = {
+    /**
+     * 入れ替わった後の列
+     */
+    200: Line;
+};
+
+export type AcceptAskResponse = AcceptAskResponses[keyof AcceptAskResponses];
+
+export type CloseAskData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/asks/{id}/close';
+};
+
+export type CloseAskErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type CloseAskError = CloseAskErrors[keyof CloseAskErrors];
+
+export type CloseAskResponses = {
+    /**
+     * やめた
+     */
+    204: void;
+};
+
+export type CloseAskResponse = CloseAskResponses[keyof CloseAskResponses];
