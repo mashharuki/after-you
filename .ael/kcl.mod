@@ -9,4 +9,4 @@ packs = { path = ".gen/packs" }
 
 [ael]
 # 生成物、絵の描き直し、試験の代役と設定は、画面の構造の対象にしない
-ignore = ["packages/api-client/**", "art/**", "tests/**", "scripts/**", "e2e.config.ts", "**/*.d.ts"]
+ignore = ["packages/api-client/**", "art/**", "tests/**", "scripts/**", ".claude/**", "e2e.config.ts", "**/*.d.ts"]
