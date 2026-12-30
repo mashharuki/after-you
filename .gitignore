@@ -10,3 +10,5 @@ next-env.d.ts
 .secrets/
 .e2e
 .ael/.gen
+# next dev が書き出す
+apps/web/AGENTS.md
