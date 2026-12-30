@@ -19,7 +19,7 @@ After You（お先にどうぞ）は、列をゆずると「分」が貯まり�
 - **画面の文章**: `apps/web/lib/copy/ja.ts` と `en.ts` の両方を直す。
 - **画面の部品と見た目**: `apps/web/app/[lang]/components` と `css` に置く。
 - **DB**: まだ公開していないので、いまの migration を直接直してよい。公開したあとは新しいファイルを足す。
-- **機能やテスト**: `.ael/` の要件も直す。新しいテストは必ずどれかの要件か規則に結び付ける。そのあと `pnpm exec ael lock` と `pnpm trace` を流し、結果も一緒にコミットする。まだ無い機能は `.ael/planned.k` にあるので、作ったら `requirements.k` へ移す。
+- **機能やテスト**: `.ael/` の要件も直す。新しいテストは必ずどれかの要件か規則に結び付ける。そのあと `ael pin` と `pnpm trace` を流し、結果も一緒にコミットする。まだ無い機能は `.ael/planned.k` にあるので、作ったら `requirements.k` へ移す。
 - **GitHub Actions の `uses:`**: `gh actions-lock` を流し、`actions.lock` も一緒にコミットする。
 - **依存**: 版は範囲にせず固定する。TypeScript は 6.0.3 のまま上げない（API クライアントの生成が 7 で動かなかった）。
 
@@ -27,7 +27,7 @@ After You（お先にどうぞ）は、列をゆずると「分」が貯まり�
 
 ## 確かめ方
 
-- `pnpm check`: 型、整形、使っていないコード、要件との結び付き。push の前に lefthook も流す。`.ael` に未コミットの変更があると、`ael check` は終了コード 3 で止まる。
+- `pnpm check`: 型、整形、使っていないコード、要件との結び付き。push の前に lefthook も流す。`.ael` に未コミットの変更があると、`ael check` はエラーで止まる。
 - `pnpm test:db`: 順番と分の規則。`migrations/` を変えたら必ず流す。
 - `pnpm test:screen`: スマホの大きさの画面で一連の流れ。画面か API を変えたら必ず流す。
 
@@ -37,7 +37,7 @@ After You（お先にどうぞ）は、列をゆずると「分」が貯まり�
 
 - Amplify はビルドもサーバーも Node.js 24 で動く。開発は 26 以上だが、`apps/web` では 24 に無い機能を使わない。
 - 画面テストのバックエンドは `127.0.0.1` で呼ぶ。画面と同じ `localhost` にすると、サインインが保たれない。
-- AEL は 0.2.0 に固定している。公式サイトの説明は新しい書き方なので、`pnpm exec ael doc <名前>` で確かめる。
+- AEL は 0.3.0 を使う。npm には無いので `brew install 0xff-ai/tap/ael` で入れ、CI は `check.yml` で版とハッシュを固定している。書き方は `ael doc <名前>` で確かめる。
 
 ## 書き方と約束
 

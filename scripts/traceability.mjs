@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 
-const inspected = execFileSync('ael', ['inspect', '--all', '--json', '--max-tokens', '0'], {
+const inspected = execFileSync('ael', ['inspect', '--all', '--json'], {
   encoding: 'utf8',
   env: { ...process.env, AEL_NO_DAEMON: '1' },
 });

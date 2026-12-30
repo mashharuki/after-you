@@ -32,6 +32,7 @@ The app can be installed on a phone. Without a connection it still opens, but th
 ## Commands
 
 ```sh
+brew install 0xff-ai/tap/ael   # AEL 0.3.0, used by `pnpm check` and `pnpm trace`
 pnpm install
 aws amplifygen3 local run   # backend, migrations and the web app (needs Docker)
 pnpm check   # generated files are current, AEL, Biome, types, Knip, jscpd
@@ -40,7 +41,7 @@ pnpm test:screen   # needs psql, Docker, TEST_PG and `pnpm exec e2e-web install 
 node art/render.cjs   # redraw icons and covers (needs Playwright)
 ```
 
-After changing `.ael` or a test bound to it, run `pnpm exec ael lock` and `pnpm trace`, and commit both results. `ael check` reports uncommitted changes to `.ael` with exit code 3 on purpose. AEL checks that the bound code and tests exist and have not changed since the lock; it does not run them. The seven warnings it prints are the requirements that are not built yet.
+After changing `.ael` or a test bound to it, run `ael pin` and `pnpm trace`, and commit both results. `ael check` fails on uncommitted changes to `.ael` on purpose. AEL checks that the bound code and tests exist and have not changed since the lock; it does not run them. The seven warnings it prints are the requirements that are not built yet.
 
 Develop on Node.js 26 or later. Amplify builds and runs the app on Node.js 24, so the types in `apps/web` stay on 24 and CI runs the screen tests on both.
 
