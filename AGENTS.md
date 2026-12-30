@@ -29,7 +29,8 @@ DB を触る前は [database.md](.claude/rules/database.md)、画面と API を�
 
 ## Claude Code の設定
 
-- **スキル**: 機能を足すときは `add-feature`、発見や費用を残すときは `record-build-note`、提出の前は `submission-check`、画面テストは `e2e`、AWS は公式の `aws-amplify`（各自で入れる）。
+- **スキル**: 機能を足すときは `add-feature`、発見や費用を残すときは `record-build-note`、提出の前は `submission-check`、画面テストは `e2e`、AWS は公式の `aws-amplify`。
+- **プラグイン**: `aws-core` に AWS のスキルと AWS MCP Server（`aws-mcp`）が入っている。二重になるので `.mcp.json` には書かない。公式の `aws-amplify` プラグインは Gen 2 向けなので入れない。
 - **hooks**: 道具が作るファイルの手直しと、チェックを飛ばす git を止める。AWS を変えるコマンドと強制 push は人に聞く。直したファイルは Biome で整える。
 - クラウドのプロジェクトのスレッドでは hooks と権限の設定が動かない。同じ約束を自分で守る。
 

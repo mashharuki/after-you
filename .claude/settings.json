@@ -86,6 +86,7 @@
   },
   "enabledPlugins": {
     "pstack@cursor-plugins": true,
-    "frontend-design@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true,
+    "aws-core@claude-plugins-official": true
   }
 }
