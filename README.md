@@ -24,16 +24,23 @@ The app can be installed on a phone. Without a connection it still opens, but th
 - `packages/contract`: zod schemas and the generated `openapi.json`
 - `packages/api-client`: generated client, do not edit
 - `tests/after_you_db.py`: checks swaps and minutes against a real PostgreSQL
+- `tests/screen`: plays the whole story on a phone-sized browser with [e2e](https://e2e.com/)
+- `tests/stand-in`: the backend those screen tests talk to. PostgreSQL and PostgREST are real; only the sign-in is faked
+- `.ael`: requirements and rules, bound to code and tests with [AEL](https://ael.sh/)
+- `docs/traceability.md`: the table of requirements, code and tests (in Japanese), generated from `.ael`
 
 ## Commands
 
 ```sh
 pnpm install
 aws amplifygen3 local run   # backend, migrations and the web app (needs Docker)
-pnpm check   # generated code is current, Biome, types, Knip, jscpd
-python3 tests/after_you_db.py migrations/*.sql
+pnpm check   # generated files are current, AEL, Biome, types, Knip, jscpd
+pnpm test:db       # needs psycopg and TEST_PG, the connection string of an empty PostgreSQL
+pnpm test:screen   # needs psql, Docker, TEST_PG and `pnpm exec e2e-web install chromium`
 node art/render.cjs   # redraw icons and covers (needs Playwright)
 ```
+
+After changing `.ael` or a test bound to it, run `pnpm exec ael lock` and `pnpm trace`, and commit both results. `ael check` reports uncommitted changes to `.ael` with exit code 3 on purpose. AEL checks that the bound code and tests exist and have not changed since the lock; it does not run them. The seven warnings it prints are the requirements that are not built yet.
 
 TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2 (2026-12-30).
 

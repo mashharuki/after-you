@@ -1,0 +1,330 @@
+{
+  "entities": {
+    "requirement.change_of_mind": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_changing_your_mind_returns_the_minutes": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "1de066de0bb95e4d4c43e2fdf38e7179c18da3ef7a569ffb4866b34ef638e0a3",
+          "body_hash": "a2db8985014f5f788321794c4e9b6bc29288fcd16b10eb12484bf384c70654e4"
+        },
+        "tests::screen::story.e2e::waiting_after_all_returns_the_borrowed_minutes": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "6cfb427df078b7dde10d1d89a516a0d40bf955ded3e5146068a46dd3765dbcba"
+        }
+      }
+    },
+    "requirement.future_self_lends": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_first_solo_visit_borrows_from_the_future_self": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "71adf7b9431da61d7d9b6a337d0909a0ee620fe3ab42dfabc925eb0a8696b295",
+          "body_hash": "fea2c6e75be643a11e835efebdcbf0e68b1788a44c3f3989fd4ebaa4ba5d3491"
+        },
+        "tests::screen::story.e2e::future_self_lets_a_first_visitor_go_first": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "819d619cd78633f0b3d93f619825524c296d7955db77c5b743b532904fe9e55a"
+        }
+      }
+    },
+    "requirement.honest_story": {
+      "verifier_symbols": {
+        "tests::screen::story.e2e::future_self_lets_a_first_visitor_go_first": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "819d619cd78633f0b3d93f619825524c296d7955db77c5b743b532904fe9e55a"
+        },
+        "tests::screen::story.e2e::the_screen_says_the_other_people_are_simulated": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "e8579c8c6637396a2cbb4121e49f4043bed2a8e3074da3e6c7e3ea5fa2a9d44a"
+        }
+      }
+    },
+    "requirement.icon_and_covers": {
+      "verifier_symbols": {
+        "tests::screen::install.e2e::each_language_has_a_16_by_9_cover": {
+          "file": "tests/screen/install.e2e.ts",
+          "body_hash": "fd5e4738601a6d5b5a78e4823268840b80f859e2344761845c7efb45beeac68b"
+        },
+        "tests::screen::install.e2e::each_language_has_a_manifest_whose_icons_exist": {
+          "file": "tests/screen/install.e2e.ts",
+          "body_hash": "c8be4803ee651858799a45564f18e66e210e38068747e07b3870c4de82df6152"
+        }
+      }
+    },
+    "requirement.installable": {
+      "verifier_symbols": {
+        "tests::screen::install.e2e::each_language_has_a_manifest_whose_icons_exist": {
+          "file": "tests/screen/install.e2e.ts",
+          "body_hash": "c8be4803ee651858799a45564f18e66e210e38068747e07b3870c4de82df6152"
+        },
+        "tests::screen::install.e2e::the_page_opens_offline_and_recovers": {
+          "file": "tests/screen/install.e2e.ts",
+          "body_hash": "2c35e27e1b98d7d80620e6d9ab9dd66e7748d13fe01c100a6b8e91fb2176a4a4"
+        }
+      }
+    },
+    "requirement.money_is_refused": {
+      "verifier_symbols": {
+        "tests::screen::story.e2e::money_never_buys_a_place": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "cd2f77b9b1cbc2f515315669c23e11a7e48234146ebaac2bb68b1f7617518cc1"
+        }
+      }
+    },
+    "requirement.no_sign_up_form": {
+      "verifier_symbols": {
+        "tests::screen::story.e2e::nothing_asks_for_a_name_or_an_email": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "b82a1bac2fa3137066f300f51eef3135f914a7d9416ca10a7508e9b2265a92c4"
+        }
+      }
+    },
+    "requirement.past_self_appears": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_the_past_self_pays_with_the_message_left_behind": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "2c51ba5c3129fb3a0792d20c89da8e905ddc57c6451999344e5aef2cd9aa13a1",
+          "body_hash": "6e02408964707b4bcd458a8b0f48a40771f404f781a68901b8ed8af070db93f4"
+        },
+        "tests::screen::story.e2e::past_self_returns_with_the_message_left_behind": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "6387592a51c2b5f7ae4b24c50d193a339077865871b8265dc673382ac9da81d3"
+        }
+      }
+    },
+    "requirement.phone_layout": {
+      "verifier_symbols": {
+        "tests::screen::language.e2e::neither_language_scrolls_sideways_on_a_phone": {
+          "file": "tests/screen/language.e2e.ts",
+          "body_hash": "40982a31d85d4c40310ff31f0df567baa4a9adfd7162b39fce7fbdcde494a6b1"
+        }
+      }
+    },
+    "requirement.solo_visit": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_first_solo_visit_borrows_from_the_future_self": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "71adf7b9431da61d7d9b6a337d0909a0ee620fe3ab42dfabc925eb0a8696b295",
+          "body_hash": "fea2c6e75be643a11e835efebdcbf0e68b1788a44c3f3989fd4ebaa4ba5d3491"
+        },
+        "tests::screen::story.e2e::future_self_lets_a_first_visitor_go_first": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "819d619cd78633f0b3d93f619825524c296d7955db77c5b743b532904fe9e55a"
+        }
+      }
+    },
+    "requirement.two_languages": {
+      "verifier_symbols": {
+        "tests::screen::language.e2e::the_front_page_follows_the_browser_language": {
+          "file": "tests/screen/language.e2e.ts",
+          "body_hash": "4349b56df1e3b4aeb6a589b0ffd59585125f9f38f766a1d3c37d86ccf99f8382"
+        },
+        "tests::screen::language.e2e::the_language_picked_last_wins": {
+          "file": "tests/screen/language.e2e.ts",
+          "body_hash": "6bfc592f8fda62b411c4137b535831fb43201c89a3e488a7bbcc9699e80fae8d"
+        },
+        "tests::screen::language.e2e::the_whole_story_works_in_japanese": {
+          "file": "tests/screen/language.e2e.ts",
+          "body_hash": "c434895ed8faefc25d2c04a5978bd4aaa66eeac0c43aba87704d45f59116e219"
+        }
+      }
+    },
+    "requirement.yield_pays_back": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_giving_up_a_place_pays_the_loan_first": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "0d5348c4bc66a96993d1d4488f209656ba59dbd70c2e4bb30587776e920dd14f",
+          "body_hash": "0d5aed82acba3cc00e6f5f7be01b57e20c470ee796b65072c5dcb71254c3eaad"
+        },
+        "tests::screen::story.e2e::giving_up_a_place_pays_the_loan_and_saves_the_rest": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "f124ca879d563f186198871f8430537d52566e73ff01acd4a2933c3bf0d75754"
+        }
+      }
+    },
+    "constraint.open_source": {
+      "verifier_files": {
+        "LICENSE": {
+          "content_hash": "27791e2df3a7d4dc3e87bbd5a7d780a666c3094e653296b29176dc86e5688cae"
+        }
+      }
+    },
+    "invariant.answers_are_not_stored": {
+      "verifier_symbols": {
+        "tests::screen::install.e2e::answers_from_the_server_are_never_stored": {
+          "file": "tests/screen/install.e2e.ts",
+          "body_hash": "b0f93daba74d47b030f52f369a59e5836f2f9dec427f815cf5998794716acb40"
+        }
+      }
+    },
+    "invariant.bystanders_stay": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_random_moves_never_create_minutes": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "f5efc9be9446b28c7645bb4a5c629bf8066b614de97c70271b6cdecf8c2c8a48",
+          "body_hash": "a28e7a4e5ccccea4a1b7601e9710456a26fdab5ca20ac2e4bd7f22dd5fa871ff"
+        },
+        "tests::after_you_db::test_two_people_swap_and_nobody_else_moves": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "0dc7b24cb6b4872cce60cf1d3fa096c52a560ee12793fcafbfc6d8606266268e",
+          "body_hash": "7e510ab4afe06d42ea1efe4cdc61aa089467212dd94e408c18abb3344a049b0a"
+        }
+      }
+    },
+    "invariant.callers_act_as_themselves": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_solo_lines_belong_to_one_signed_in_person": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "768db12fe117a3ca57f9b53e11b5ed68ba19a0066c01eaffbd3a479de9c2466b",
+          "body_hash": "e524cbffea2ce96cfc79b4381a8ad5a7b6e3314aa80e2a116a4e666eb2de7208"
+        },
+        "tests::after_you_db::test_wallets_and_inner_functions_are_private": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "3ffa365e756179f61b7027ea0c2b43da0cc0250ea398085e73b15b62fd25a548",
+          "body_hash": "532d19ffdb144d814d6a4134cd49ec94e56fecfae9dc7538ec4448a4e8442947"
+        },
+        "tests::screen::api.e2e::the_api_refuses_callers_who_are_not_signed_in": {
+          "file": "tests/screen/api.e2e.ts",
+          "body_hash": "39dd9a02054d614776ca53984931ba064efe0b862ceb3e79af16076eec4588a2"
+        }
+      }
+    },
+    "invariant.enough_minutes": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_accepting_needs_enough_minutes_and_your_own_place": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "0adf1b30ea11fc2ee33eb3bbc0df8abb4539c5ba786f8be74eea1c9720d6d2e1",
+          "body_hash": "3febd7cab289fb9b71fec3c0dec6b6ce5f1ce5e0c85b96baf449b31e6e574034"
+        },
+        "tests::after_you_db::test_changing_your_mind_returns_the_minutes": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "1de066de0bb95e4d4c43e2fdf38e7179c18da3ef7a569ffb4866b34ef638e0a3",
+          "body_hash": "a2db8985014f5f788321794c4e9b6bc29288fcd16b10eb12484bf384c70654e4"
+        }
+      }
+    },
+    "invariant.input_is_checked": {
+      "verifier_symbols": {
+        "tests::screen::api.e2e::the_api_refuses_input_outside_the_contract": {
+          "file": "tests/screen/api.e2e.ts",
+          "body_hash": "2d5e0e4c9288c58448d2a36e7610540bf49cb904ccca49d7d422e5e4cab79f9f"
+        }
+      }
+    },
+    "invariant.loan_limit": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_borrowing_stops_at_20_minutes": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "702710cf95e872a6c4ed841ec9987611ea245af8d5791768d3e24aa82908d69a",
+          "body_hash": "559f275360f1da23f6ff1fbbe0a658bd0e29d180f9d47c8712944c5b82071521"
+        }
+      }
+    },
+    "invariant.minutes_are_conserved": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_random_moves_never_create_minutes": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "f5efc9be9446b28c7645bb4a5c629bf8066b614de97c70271b6cdecf8c2c8a48",
+          "body_hash": "a28e7a4e5ccccea4a1b7601e9710456a26fdab5ca20ac2e4bd7f22dd5fa871ff"
+        },
+        "tests::after_you_db::test_two_people_swap_and_nobody_else_moves": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "0dc7b24cb6b4872cce60cf1d3fa096c52a560ee12793fcafbfc6d8606266268e",
+          "body_hash": "7e510ab4afe06d42ea1efe4cdc61aa089467212dd94e408c18abb3344a049b0a"
+        }
+      }
+    },
+    "invariant.oldest_first": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_oldest_minutes_are_spent_first": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "751fd6ceec51ddd4f58d27c59ba3ce3914bcf6b880805d60bc96710630d07f02",
+          "body_hash": "420aa1f65044d2211b8a9cf952143156a3db98d7c79f693986a1883fdf14ff5c"
+        }
+      }
+    },
+    "invariant.one_accept_wins": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_only_one_of_four_simultaneous_accepts_wins": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "5f8a40ea6d1fffba5e6ad0225b6678456a7c8e201205830f89ebf0d252e90170",
+          "body_hash": "c221dba587406d77e1ad1b7e63d725d9451ddfc9dbc6b7a8cd81f2a69768c6e5"
+        }
+      }
+    },
+    "invariant.only_waited_minutes_travel": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_friends_send_only_minutes_they_waited_for": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "a83ae8a491a234423960f7c9c641630007c681b2da38db1e39ec890cf8714cfa",
+          "body_hash": "6a9e6e4a5242b493937258990f7fb2940dbf25dd0248f0e31a475a38ce4f344f"
+        }
+      }
+    },
+    "invariant.others_stay_anonymous": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_first_solo_visit_borrows_from_the_future_self": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "71adf7b9431da61d7d9b6a337d0909a0ee620fe3ab42dfabc925eb0a8696b295",
+          "body_hash": "fea2c6e75be643a11e835efebdcbf0e68b1788a44c3f3989fd4ebaa4ba5d3491"
+        }
+      }
+    },
+    "invariant.simulated_minutes_apart": {
+      "verifier_symbols": {
+        "tests::after_you_db::test_simulated_minutes_stay_in_simulated_lines": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "a192e915d31045236c03c9eebcfa043bac16067464c537cf9fb68f340fef019d",
+          "body_hash": "2d8031b285d3880b1dabdc1d7a9f17ae71ee3a437dc7f2dae015e72f78b2c2d5"
+        }
+      }
+    },
+    "operation.screen::show_queue": {
+      "signatures": {
+        "apps::web::app::[lang]::queue::Queue": {
+          "file": "apps/web/app/[lang]/queue.tsx",
+          "signature_hash": "712ff9f355956ed019959267a061d8c3df91f1b34e3ecf5837ce53d868dd551a"
+        }
+      }
+    },
+    "operation.screen::show_scene": {
+      "signatures": {
+        "apps::web::app::[lang]::demo::Demo": {
+          "file": "apps/web/app/[lang]/demo.tsx",
+          "signature_hash": "26d355317faffede39d5ce4e49334cc6f8451374dbcf0d920c47ec2832537b18"
+        }
+      }
+    },
+    "operation.story::explain": {
+      "signatures": {
+        "apps::web::lib::tell::tell": {
+          "file": "apps/web/lib/tell.ts",
+          "signature_hash": "485bed535e9994c40f925cd2992a40ef8a375f17485e4f428b98cf77071614f6"
+        }
+      }
+    },
+    "operation.story::join_as_guest": {
+      "signatures": {
+        "apps::web::lib::guest::guestToken": {
+          "file": "apps/web/lib/guest.ts",
+          "signature_hash": "12c2ddfe4b1b243cf935d21785f45598f8a6dae54a723b4da18b217bdf34abbd"
+        }
+      }
+    },
+    "operation.story::play": {
+      "signatures": {
+        "apps::web::lib::perform::perform": {
+          "file": "apps/web/lib/perform.ts",
+          "signature_hash": "2b3badd653b47d820dab642809aff04a4efde125247bc6062009a10f38ffe3df"
+        }
+      }
+    },
+    "operation.story::speak": {
+      "signatures": {
+        "apps::web::lib::copy::COPIES": {
+          "file": "apps/web/lib/copy/index.ts",
+          "signature_hash": "7d3835c3b5efe075d814886842b94fab10f3f3673576b45060f1af07a103e4b6"
+        }
+      }
+    }
+  }
+}
