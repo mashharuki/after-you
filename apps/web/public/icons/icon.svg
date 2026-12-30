@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>After You</title><defs><clipPath id="c"><rect width="512" height="512" rx="96"/></clipPath></defs><g clip-path="url(#c)"><rect width="512" height="512" fill="#ffcf33"/><g transform="translate(337.4 -62.19999999999999) scale(3.7)">
+
+<path d="M-15 168V218M15 168V218" stroke="#1f4fd8" stroke-width="15" stroke-linecap="round"/>
+<path d="M-32 250V122Q-32 90 0 90T32 122V250Z" fill="#8fb0ff"/><path d="M8 91Q32 96 32 122V250H16Z" fill="#000" opacity=".13"/>
+<circle cy="62" r="25" fill="#dbe6ff"/><path d="M-26 58Q-24 32 2 34 28 36 26 72 14 66 12 50-6 56-26 58Z" fill="#1f4fd8"/>
+<circle cx="-14" cy="64" r="2.6" fill="#201a33"/><circle cx="-1" cy="64" r="2.6" fill="#201a33"/>
+<path d="M-13 73Q-7 78-1 73" fill="none" stroke="#201a33" stroke-width="2.4" stroke-linecap="round"/></g><g transform="translate(178.3 -10.400000000000034) scale(3.7)">
+
+<path d="M-15 168V218M15 168V218" stroke="#201a33" stroke-width="15" stroke-linecap="round"/>
+<path d="M-32 250V122Q-32 90 0 90T32 122V250Z" fill="#d92b1f"/><path d="M8 91Q32 96 32 122V250H16Z" fill="#000" opacity=".13"/>
+<circle cy="62" r="25" fill="#f3c9a5"/><path d="M-26 58Q-24 32 2 34 28 36 26 72 14 66 12 50-6 56-26 58Z" fill="#33203a"/>
+<circle cx="-14" cy="64" r="2.6" fill="#201a33"/><circle cx="-1" cy="64" r="2.6" fill="#201a33"/>
+<path d="M-13 73Q-7 78-1 73" fill="none" stroke="#201a33" stroke-width="2.4" stroke-linecap="round"/></g></g></svg>
