@@ -1,0 +1,25 @@
+{
+  "name": "after-you",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "gen": "pnpm --filter @after-you/contract gen && pnpm --filter @after-you/api-client gen",
+    "lint": "biome check .",
+    "types": "pnpm -r types",
+    "knip": "knip",
+    "dup": "jscpd .",
+    "build": "pnpm --filter web build",
+    "check": "pnpm gen && git diff --exit-code packages && pnpm lint && pnpm types && pnpm knip && pnpm dup"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "jscpd": "^5.5.0",
+    "knip": "^6.59.0",
+    "typescript": "6.0.3"
+  }
+}

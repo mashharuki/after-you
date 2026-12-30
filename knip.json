@@ -1,0 +1,4 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "workspaces": { "apps/web": {}, "packages/contract": {}, "packages/api-client": { "ignore": ["src/**"] } }
+}
