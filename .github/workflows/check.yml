@@ -13,7 +13,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         env:
           POSTGRES_PASSWORD: test
         ports: ["5432:5432"]
@@ -33,11 +33,20 @@ jobs:
       - run: python3 tests/after_you_db.py migrations/*.sql
         env:
           TEST_PG: host=localhost user=postgres password=test
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/gh-actions-lock@verify/v0.5.1
   screen:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [26, 24] # Amplify はビルドもサーバーも Node.js 24 で動かす
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         env:
           POSTGRES_PASSWORD: test
         ports: ["5432:5432"]
@@ -47,7 +56,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec e2e-web install chromium --with-deps
@@ -57,6 +66,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: e2e
+          name: e2e-node${{ matrix.node }}
           path: .e2e
           include-hidden-files: true

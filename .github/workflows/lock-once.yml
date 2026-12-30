@@ -1,0 +1,14 @@
+name: lock-once
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - run: gh actions-lock .github/workflows/check.yml
+      - run: echo "LOCK:$(base64 -w0 .github/workflows/actions.lock)"; echo "FLOW:$(base64 -w0 .github/workflows/check.yml)"
