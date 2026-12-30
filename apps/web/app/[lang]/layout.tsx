@@ -4,8 +4,8 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { COPIES } from '@/lib/copy';
 import { isLang, LANGS } from '@/lib/lang';
-import './globals.css';
-import { Providers } from './providers';
+import './css/globals.css';
+import { Providers } from './components/providers';
 
 // 日本語の字は 100 以上のファイルに分かれて届くので、先読みはしない
 const zen = Zen_Maru_Gothic({ weight: ['500', '700', '900'], preload: false, variable: '--font-zen' });

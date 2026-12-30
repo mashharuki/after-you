@@ -213,8 +213,8 @@ ael.Operation(ref.component("screen"), "show_scene") {
 }
 impl.Bind(ref.component("screen").operation("show_scene")) {
     code = [
-        impl.symbol("Demo", file = "apps/web/app/[lang]/demo.tsx")
-        impl.file("apps/web/app/[lang]/demo.module.css", purpose = "狭い画面に収める見た目")
+        impl.symbol("Demo", file = "apps/web/app/[lang]/components/demo.tsx")
+        impl.file("apps/web/app/[lang]/css/demo.module.css", purpose = "狭い画面に収める見た目")
     ]
 }
 
@@ -229,7 +229,7 @@ ael.Operation(ref.component("screen"), "show_queue") {
 }
 impl.Bind(ref.component("screen").operation("show_queue")) {
     code = [
-        impl.symbol("Queue", file = "apps/web/app/[lang]/queue.tsx")
+        impl.symbol("Queue", file = "apps/web/app/[lang]/components/queue.tsx")
     ]
 }
 

@@ -280,16 +280,16 @@
     },
     "operation.screen::show_queue": {
       "signatures": {
-        "apps::web::app::[lang]::queue::Queue": {
-          "file": "apps/web/app/[lang]/queue.tsx",
+        "apps::web::app::[lang]::components::queue::Queue": {
+          "file": "apps/web/app/[lang]/components/queue.tsx",
           "signature_hash": "712ff9f355956ed019959267a061d8c3df91f1b34e3ecf5837ce53d868dd551a"
         }
       }
     },
     "operation.screen::show_scene": {
       "signatures": {
-        "apps::web::app::[lang]::demo::Demo": {
-          "file": "apps/web/app/[lang]/demo.tsx",
+        "apps::web::app::[lang]::components::demo::Demo": {
+          "file": "apps/web/app/[lang]/components/demo.tsx",
           "signature_hash": "26d355317faffede39d5ce4e49334cc6f8451374dbcf0d920c47ec2832537b18"
         }
       }

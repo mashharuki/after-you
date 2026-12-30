@@ -9,7 +9,7 @@ import { readyForOffline } from '@/lib/offline';
 import { perform } from '@/lib/perform';
 import { type Command, queuesOf, reduce, START, waitOf, walletOf } from '@/lib/story';
 import { tell } from '@/lib/tell';
-import css from './demo.module.css';
+import css from '../css/demo.module.css';
 import { Queue } from './queue';
 
 type Action = [label: string, act: () => void];

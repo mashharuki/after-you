@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Copy } from '@/lib/copy';
 import { mySlot, queuesOf, type Scene, waitOf } from '@/lib/story';
-import css from './demo.module.css';
+import css from '../css/demo.module.css';
 
 const SHORT = 'M-26 58Q-24 32 2 34 28 36 26 72 14 66 12 50-6 56-26 58Z';
 const BOB = 'M-25 54Q-20 34 2 34 27 36 27 66L27 96Q14 98 14 52-4 54-25 54Z';
