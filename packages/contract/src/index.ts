@@ -65,5 +65,7 @@ export const ErrorCode = z.enum([
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
-export const ApiError = z.object({ code: ErrorCode, message: z.string() }).meta({ id: 'ApiError' });
+export const ApiError = z
+  .object({ code: ErrorCode })
+  .meta({ id: 'ApiError', description: '説明の文は画面が言語ごとに持つ' });
 export type ApiError = z.infer<typeof ApiError>;

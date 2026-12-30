@@ -2,18 +2,28 @@
 
 import { Button } from '@astryxdesign/core/Button';
 import { useEffect, useReducer } from 'react';
-import { COPY, tell } from '@/lib/copy';
+import { COPIES } from '@/lib/copy';
 import { isNewcomer } from '@/lib/guest';
+import type { Lang } from '@/lib/lang';
+import { readyForOffline } from '@/lib/offline';
 import { perform } from '@/lib/perform';
 import { type Command, queuesOf, reduce, START, waitOf, walletOf } from '@/lib/story';
+import { tell } from '@/lib/tell';
 import css from './demo.module.css';
 import { Queue } from './queue';
 
 type Action = [label: string, act: () => void];
 
-const minutes = (value: number | undefined) => (value === undefined ? '―' : `${value}分`);
+const OTHER = { ja: { lang: 'en', label: 'English' }, en: { lang: 'ja', label: '日本語' } } as const;
 
-export function Demo() {
+// 次に / を開いたとき、ここで選んだ言語に送る（next.config.ts の redirects）
+const remember = (lang: Lang) => {
+  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store は非同期で、直後のページ移動に間に合わないことがある
+  document.cookie = `lang=${lang}; path=/; max-age=31536000; samesite=lax`;
+};
+
+export function Demo({ lang }: { lang: Lang }) {
+  const copy = COPIES[lang];
   const [{ scene, status }, dispatch] = useReducer(reduce, START);
 
   useEffect(() => {
@@ -21,6 +31,7 @@ export function Demo() {
       (newcomer) => newcomer && dispatch({ type: 'newcomer' }),
       () => {}, // 残高を先に見せられないだけ。最初に押したときに分かる
     );
+    readyForOffline().catch(() => {}); // 保存できなくても、つながっていれば使える
   }, []);
 
   const run = async (command: Command) => {
@@ -28,7 +39,8 @@ export function Demo() {
     dispatch(await perform(command));
   };
 
-  const { actions } = COPY;
+  const { actions, quotes } = copy;
+  const minutes = (value: number | undefined) => (value === undefined ? '―' : copy.minutes(value));
   const restart: Action = [actions.restart, () => dispatch({ type: 'restarted' })];
   const giveWay: Action = [actions.calm, () => run({ do: 'calm' })];
 
@@ -39,7 +51,7 @@ export function Demo() {
       case 'searching':
         return [
           [actions.hurry, () => run({ do: 'hurry' })],
-          [actions.pay, () => dispatch({ type: 'noted', note: COPY.notForSale })],
+          [actions.pay, () => dispatch({ type: 'noted', note: 'NOT_FOR_SALE' })],
         ];
       case 'met':
         return [
@@ -51,8 +63,8 @@ export function Demo() {
         return [giveWay, restart];
       case 'calm':
         return [
-          [actions.coffee, () => run({ do: 'yield', line: scene.line, message: 'coffee' })],
-          [actions.cheer, () => run({ do: 'yield', line: scene.line, message: 'cheer' })],
+          [quotes.coffee, () => run({ do: 'yield', line: scene.line, message: 'coffee' })],
+          [quotes.cheer, () => run({ do: 'yield', line: scene.line, message: 'cheer' })],
         ];
       case 'yielded':
         return [[actions.hurryAgain, () => run({ do: 'hurry' })]];
@@ -68,24 +80,31 @@ export function Demo() {
     'aria-disabled': busy || undefined,
   });
 
-  const { title, sub, said } = tell(scene);
+  const { title, sub, said } = tell(scene, copy);
   const note = 'note' in status && status.note;
   const wallet = walletOf(scene);
 
   return (
     <main className={css.page}>
       <header className={css.header}>
-        <h1>{COPY.name}</h1>
-        <span>{COPY.place}</span>
+        <h1>{copy.name}</h1>
+        <a
+          href={`/${OTHER[lang].lang}`}
+          hrefLang={OTHER[lang].lang}
+          lang={OTHER[lang].lang}
+          onClick={() => remember(OTHER[lang].lang)}
+        >
+          {OTHER[lang].label}
+        </a>
       </header>
       <div className={css.told} aria-live="polite">
         <h2 className={css.title}>{title}</h2>
         <p className={css.sub}>{sub}</p>
       </div>
-      <Queue scene={scene} />
+      <Queue scene={scene} copy={copy} />
       <div className={css.bubble} aria-live="polite">
         {note ? (
-          <p className={css.note}>{note}</p>
+          <p className={css.note}>{copy.notes[note]}</p>
         ) : (
           said && (
             <p>
@@ -97,15 +116,15 @@ export function Demo() {
       </div>
       <dl className={css.numbers}>
         <div>
-          <dt>{COPY.wait}</dt>
+          <dt>{copy.numbers.wait}</dt>
           <dd>{minutes(waitOf(queuesOf(scene).after))}</dd>
         </div>
         <div>
-          <dt>{COPY.saved}</dt>
+          <dt>{copy.numbers.saved}</dt>
           <dd>{minutes(wallet?.saved)}</dd>
         </div>
         <div>
-          <dt>{COPY.owed}</dt>
+          <dt>{copy.numbers.owed}</dt>
           <dd>{minutes(wallet?.owed)}</dd>
         </div>
       </dl>
@@ -113,7 +132,7 @@ export function Demo() {
         <Button className={`${css.button} ${css.main}`} {...button(main)} />
         {other && <Button className={css.button} {...button(other)} />}
       </div>
-      <footer className={css.footer}>{COPY.footer}</footer>
+      <footer className={css.footer}>{copy.footer}</footer>
     </main>
   );
 }

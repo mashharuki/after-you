@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { COPY } from '@/lib/copy';
+import type { Copy } from '@/lib/copy';
 import { mySlot, queuesOf, type Scene, waitOf } from '@/lib/story';
 import css from './demo.module.css';
 
@@ -75,7 +75,7 @@ function Customer({
   );
 }
 
-export function Queue({ scene }: { scene: Scene }) {
+export function Queue({ scene, copy }: { scene: Scene; copy: Copy }) {
   const { before, after } = queuesOf(scene);
   const last = before.people.length - 1;
   // 最初に並んでいた位置がその人の見た目と key になる。動いても、場面が変わっても、同じ人は同じ絵のまま
@@ -90,7 +90,7 @@ export function Queue({ scene }: { scene: Scene }) {
       className={css.picture}
       viewBox="0 0 720 270"
       role="img"
-      aria-label={COPY.picture(after.people.length, mySlot(after) + 1)}
+      aria-label={copy.picture(after.people.length, mySlot(after) + 1)}
     >
       <path d="M0 222H720" stroke="#201a33" strokeWidth="4" />
       <path d="M0 130H84V222H0Z" fill="#fff" />
@@ -107,8 +107,10 @@ export function Queue({ scene }: { scene: Scene }) {
             (scene.phase === 'searching' && first === 1 && 'turns')
           }
           label={
-            (scene.phase === 'arrived' && placeId === yielderId && `+${waitOf(before) - waitOf(after)}分`) ||
-            (askedForHelp && first === last && COPY.hurried)
+            (scene.phase === 'arrived' &&
+              placeId === yielderId &&
+              `+${copy.minutes(waitOf(before) - waitOf(after))}`) ||
+            (askedForHelp && first === last && copy.hurried)
           }
         />
       ))}
@@ -116,11 +118,11 @@ export function Queue({ scene }: { scene: Scene }) {
         <Standing key="ghost" slot={before.people.findIndex(({ placeId }) => placeId === yielderId)}>
           <g className={css.ghost} data-state={scene.phase}>
             <Body look={GHOST_LOOK} ink="#1f4fd8" hairInk="#1f4fd8" />
-            <Label>{scene.givers[0].name}</Label>
+            <Label>{copy.self(scene.givers[0].when)}</Label>
           </g>
         </Standing>
       )}
-      <Customer key="me" look={MY_LOOK} slot={mySlot(after)} label={COPY.me} />
+      <Customer key="me" look={MY_LOOK} slot={mySlot(after)} label={copy.me} />
     </svg>
   );
 }

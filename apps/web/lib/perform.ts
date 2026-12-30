@@ -1,8 +1,8 @@
 import { acceptAsk, closeAsk, openAsk, startDemo, yieldPlace } from '@after-you/api-client';
 import { client } from '@after-you/api-client/client';
-import { COPY, giversOf } from './copy';
+import { COPIES } from './copy';
 import { forgetToken, guestToken } from './guest';
-import { type Command, type Scene, type StoryEvent, TRAIN_LEAVES_IN } from './story';
+import { type Command, giversOf, type Note, type Scene, type StoryEvent, TRAIN_LEAVES_IN } from './story';
 
 client.setConfig({
   auth: guestToken,
@@ -13,16 +13,11 @@ client.interceptors.response.use((response) => {
   return response;
 });
 
-/** API が返した説明だけを見せる。通信やサインインの失敗は Error で届き、英語なので見せない */
-const explain = (error: unknown) =>
-  typeof error === 'object' &&
-  error !== null &&
-  !(error instanceof Error) &&
-  'code' in error &&
-  'message' in error &&
-  typeof error.message === 'string'
-    ? error.message
-    : COPY.offline;
+/** 通信やサインインの失敗には、知っている code が付かない */
+const isNote = (code: unknown): code is Note => typeof code === 'string' && code in COPIES.ja.notes;
+
+const explain = (error: unknown): Note =>
+  typeof error === 'object' && error !== null && 'code' in error && isNote(error.code) ? error.code : 'OFFLINE';
 
 const lookAround = () =>
   new Promise((done) => setTimeout(done, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1_300));

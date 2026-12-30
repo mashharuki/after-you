@@ -509,16 +509,13 @@
               "NOBODY_CAN_YIELD",
               "UNAVAILABLE"
             ]
-          },
-          "message": {
-            "type": "string"
           }
         },
         "required": [
-          "code",
-          "message"
+          "code"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "説明の文は画面が言語ごとに持つ"
       },
       "Ask": {
         "type": "object",

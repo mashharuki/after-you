@@ -1,10 +1,16 @@
-import type { Helper, Line, MessageKey } from '@after-you/api-client';
+import type { ApiError, Helper, Line, MessageKey } from '@after-you/api-client';
 
 export type Wallet = Line['wallet'];
 type Queue = Pick<Line, 'minutesPerPerson' | 'people'>;
 
-/** 分を出してくれた自分。同じ呼び名の分はまとめてある */
-export type Giver = { kind: Helper['kind']; name: string; minutes: number; message: MessageKey | null };
+/** 分を出してくれた自分が、いつの自分か。呼び方は言語ごとに決める */
+export type When = { unit: 'future' | 'now' | 'today' | 'yesterday' } | { unit: 'days' | 'weeks'; count: number };
+
+/** 分を出してくれた自分。同じ時の分はまとめてある */
+export type Giver = { when: When; minutes: number; message: MessageKey | null };
+
+/** 画面に出す短い知らせ */
+export type Note = ApiError['code'] | 'OFFLINE' | 'NOT_FOR_SALE';
 
 type Met = {
   phase: 'met';
@@ -30,16 +36,16 @@ export type Command =
   | { do: 'calm' }
   | { do: 'yield'; line: Line; message: MessageKey };
 
-type Status = { kind: 'ready'; note?: string } | { kind: 'busy' } | { kind: 'failed'; note: string; retry: Command };
+type Status = { kind: 'ready'; note?: Note } | { kind: 'busy' } | { kind: 'failed'; note: Note; retry: Command };
 
 export type State = { scene: Scene; status: Status };
 
 export type StoryEvent =
   | { type: 'newcomer' }
-  | { type: 'noted'; note: string }
+  | { type: 'noted'; note: Note }
   | { type: 'started'; command: Command }
   | { type: 'finished'; scene: Scene }
-  | { type: 'failed'; note: string; retry: Command }
+  | { type: 'failed'; note: Note; retry: Command }
   | { type: 'restarted' };
 
 /** 電車が出るまでの分。待ち時間がこれより短くなれば間に合う */
@@ -106,4 +112,30 @@ export function paidBy(givers: Giver[], cost: number) {
     rest -= minutes;
     return minutes > 0 ? [{ ...giver, minutes }] : [];
   });
+}
+
+/** 記録された日時から言えることだけを言う */
+function when(then: Date, now: Date): When {
+  if (now.getTime() - then.getTime() < 3_600_000) return { unit: 'now' };
+  const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((midnight(now) - midnight(then)) / 86_400_000);
+  if (days === 0) return { unit: 'today' };
+  if (days === 1) return { unit: 'yesterday' };
+  return days % 7 === 0 ? { unit: 'weeks', count: days / 7 } : { unit: 'days', count: days };
+}
+
+export function giversOf(helpers: Helper[], now: Date): Giver[] {
+  const givers = new Map<string, Giver>();
+  for (const helper of helpers) {
+    const past = helper.kind === 'past_self';
+    const at: When = past ? when(new Date(helper.earnedAt), now) : { unit: 'future' };
+    const key = JSON.stringify(at);
+    const same = givers.get(key);
+    givers.set(key, {
+      when: at,
+      minutes: helper.minutes + (same?.minutes ?? 0),
+      message: same?.message ?? (past ? helper.message : null),
+    });
+  }
+  return [...givers.values()];
 }

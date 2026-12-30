@@ -2,20 +2,9 @@ import 'server-only';
 import { type ApiError, ErrorCode } from '@after-you/contract';
 import { z } from 'zod';
 
-const FAILURES: Record<ErrorCode, { status: number; message: string }> = {
-  BAD_REQUEST: { status: 400, message: '入力を確かめてください。' },
-  SIGN_IN_REQUIRED: { status: 401, message: '接続の期限が切れました。もう一度押してください。' },
-  NOT_IN_LINE: { status: 409, message: 'この列には、もう並んでいません。' },
-  ALREADY_IN_LINE: { status: 409, message: 'もう、ほかの列に並んでいます。' },
-  ALREADY_ASKING: { status: 409, message: 'もう、頼んでいる途中です。' },
-  ASK_CLOSED: { status: 409, message: 'この頼みは、もう終わっています。' },
-  LINE_MOVED: { status: 409, message: 'その間に、列が動きました。' },
-  NOBODY_CAN_YIELD: { status: 409, message: '今は、入れ替われる人がいません。' },
-  UNAVAILABLE: { status: 503, message: 'つながりませんでした。少し待ってから、もう一度押してください。' },
-};
+const STATUS: Partial<Record<ErrorCode, number>> = { BAD_REQUEST: 400, SIGN_IN_REQUIRED: 401, UNAVAILABLE: 503 };
 
-const fail = (code: ErrorCode) =>
-  Response.json({ code, message: FAILURES[code].message } satisfies ApiError, { status: FAILURES[code].status });
+const fail = (code: ErrorCode) => Response.json({ code } satisfies ApiError, { status: STATUS[code] ?? 409 });
 
 /** DB の関数が raise した文字列は message に入る。知らない文字列は null にする */
 const Raised = z.object({ code: z.string().catch(''), message: ErrorCode.nullable().catch(null) });

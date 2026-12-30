@@ -54,9 +54,11 @@ export type Line = {
     };
 };
 
+/**
+ * 説明の文は画面が言語ごとに持つ
+ */
 export type ApiError = {
     code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'UNAVAILABLE';
-    message: string;
 };
 
 export type Ask = {
