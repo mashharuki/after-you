@@ -1,7 +1,21 @@
 import { writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
-import { ApiError, Ask, Line, OpenAskBody, StartDemoBody, YieldBody } from './index.ts';
+import {
+  ApiError,
+  Ask,
+  AskOfferBody,
+  Deal,
+  FindOffersBody,
+  FoundOffers,
+  Line,
+  MyDeal,
+  OpenAskBody,
+  PostOfferBody,
+  Spots,
+  StartDemoBody,
+  YieldBody,
+} from './index.ts';
 
 const json = (schema: z.ZodType, description: string) => ({
   description,
@@ -62,6 +76,61 @@ const doc = createDocument({
         summary: '頼むのをやめる。集まった分は元に戻る',
         requestParams: id,
         responses: { '204': { description: 'やめた' }, ...errors },
+      },
+    },
+    '/spots': {
+      get: {
+        operationId: 'listSpots',
+        summary: '条件を出せる駅と施設',
+        responses: { '200': json(Spots, '駅と施設'), ...errors },
+      },
+    },
+    '/offers': {
+      post: {
+        operationId: 'postOffer',
+        summary: '待てる人が条件を出す。1人が同時に持てる約束は1つ',
+        requestBody: body(PostOfferBody),
+        responses: { '201': json(Deal, '出した条件'), ...errors },
+      },
+    },
+    '/offers/search': {
+      post: {
+        operationId: 'findOffers',
+        summary: '駅名や施設名で条件を探す。探した場所を URL に残さないように POST で受ける',
+        requestBody: body(FindOffersBody),
+        responses: { '200': json(FoundOffers, '早くなる順の条件'), ...errors },
+      },
+    },
+    '/offers/{id}/ask': {
+      post: {
+        operationId: 'askOffer',
+        summary: '条件を選んでマッチする。お礼の分は押さえるだけで、まだ渡さない',
+        requestParams: id,
+        requestBody: body(AskOfferBody),
+        responses: { '201': json(Deal, 'マッチした約束'), ...errors },
+      },
+    },
+    '/offers/{id}/cancel': {
+      post: {
+        operationId: 'cancelOffer',
+        summary: '条件を取り下げるか、マッチを取り消す。押さえた分は元に戻る',
+        requestParams: id,
+        responses: { '200': json(Deal, '取り消した約束'), ...errors },
+      },
+    },
+    '/matches/{id}/met': {
+      post: {
+        operationId: 'confirmMeeting',
+        summary: '「会えた・入れ替わった」。2人とも押すとお礼の分が動く',
+        requestParams: id,
+        responses: { '200': json(Deal, '約束の今'), ...errors },
+      },
+    },
+    '/deal': {
+      get: {
+        operationId: 'myDeal',
+        summary: '自分のいちばん新しい約束',
+        responses: { '200': json(MyDeal, '約束。無ければ null'), ...errors },
       },
     },
   },

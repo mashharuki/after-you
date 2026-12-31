@@ -32,6 +32,50 @@ export type OpenAskBody = {
     borrow?: boolean;
 };
 
+export type PostOfferBody = {
+    /**
+     * Spots の key
+     */
+    spot: string;
+    kind: OfferKind;
+    /**
+     * どの列か。お金の話と連絡先は書けない
+     */
+    line: string;
+    minutesSooner: number;
+    thanks: number;
+    /**
+     * 今から何分並ぶか
+     */
+    stayMinutes: number;
+    meet: MeetPoint;
+    signs: Signs;
+};
+
+/**
+ * platform は駅のホーム、counter はお店・レジ、facility は施設
+ */
+export type OfferKind = 'platform' | 'counter' | 'facility';
+
+export type MeetPoint = 'line_front' | 'line_end' | 'entrance' | 'staff';
+
+/**
+ * 相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる
+ */
+export type Signs = {
+    wear: 'red_top' | 'blue_top' | 'black_top' | 'white_top' | 'hat' | 'yellow_bag';
+    word: 'penguin' | 'melon' | 'lighthouse' | 'sunflower' | 'umbrella' | 'pancake';
+};
+
+export type FindOffersBody = {
+    query?: string;
+    kind?: OfferKind | null;
+};
+
+export type AskOfferBody = {
+    signs: Signs;
+};
+
 export type Line = {
     queueId: string;
     minutesPerPerson: number;
@@ -58,7 +102,7 @@ export type Line = {
  * 説明の文は画面が言語ごとに持つ
  */
 export type ApiError = {
-    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'UNAVAILABLE';
+    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'NOT_ENOUGH_MINUTES' | 'UNAVAILABLE';
 };
 
 export type Ask = {
@@ -81,6 +125,136 @@ export type Helper = {
 } | {
     kind: 'future_self';
     minutes: number;
+};
+
+/**
+ * 条件を出せる駅と施設
+ */
+export type Spots = Array<{
+    key: string;
+    ja: string;
+    en: string;
+}>;
+
+/**
+ * 本人から見た、いちばん新しい約束
+ */
+export type Deal = {
+    /**
+     * hurrier は急ぐ人、yielder は条件を出した人
+     */
+    role: 'hurrier' | 'yielder';
+    status: 'waiting' | 'matched' | 'done' | 'cancelled' | 'expired';
+    offer: Offer;
+    wallet: {
+        /**
+         * ゆずって貯めた分
+         */
+        saved: number;
+        /**
+         * 未来の自分に借りている分
+         */
+        owed: number;
+    };
+    /**
+     * マッチしている間だけ入る
+     */
+    match: Match | null;
+};
+
+/**
+ * 出した人の名前、ID、目印、会う場所は含まない
+ */
+export type Offer = {
+    offerId: string;
+    spot: {
+        ja: string;
+        en: string;
+        lat: number;
+        lng: number;
+    };
+    kind: OfferKind;
+    line: string;
+    /**
+     * 入れ替わると早くなる分
+     */
+    minutesSooner: number;
+    /**
+     * お礼の分
+     */
+    thanks: number;
+    /**
+     * いつまで並ぶか
+     */
+    until: string;
+    /**
+     * 模擬の人が出した、本人だけに見える条件
+     */
+    simulated: boolean;
+};
+
+export type Match = {
+    matchId: string;
+    meet: MeetPoint;
+    mine: SignsOutput;
+    partner: SignsOutput;
+    /**
+     * 「会えた・入れ替わった」を押したか
+     */
+    met: {
+        me: boolean;
+        partner: boolean;
+    };
+};
+
+export type FoundOffers = {
+    /**
+     * 早くなる順。時間切れは含まない
+     */
+    offers: Array<FoundOffer>;
+};
+
+export type FoundOffer = {
+    offerId: string;
+    spot: {
+        ja: string;
+        en: string;
+        lat: number;
+        lng: number;
+    };
+    kind: OfferKind;
+    line: string;
+    /**
+     * 入れ替わると早くなる分
+     */
+    minutesSooner: number;
+    /**
+     * お礼の分
+     */
+    thanks: number;
+    /**
+     * いつまで並ぶか
+     */
+    until: string;
+    /**
+     * 模擬の人が出した、本人だけに見える条件
+     */
+    simulated: boolean;
+    /**
+     * お礼を自分の分と前借りのどちらで払うか。前借りの枠も足りなければ null
+     */
+    pay: {
+        saved: number;
+        borrowed: number;
+    } | null;
+};
+
+/**
+ * 相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる
+ */
+export type SignsOutput = {
+    wear: 'red_top' | 'blue_top' | 'black_top' | 'white_top' | 'hat' | 'yellow_bag';
+    word: 'penguin' | 'melon' | 'lighthouse' | 'sunflower' | 'umbrella' | 'pancake';
 };
 
 export type StartDemoData = {
@@ -273,3 +447,268 @@ export type CloseAskResponses = {
 };
 
 export type CloseAskResponse = CloseAskResponses[keyof CloseAskResponses];
+
+export type ListSpotsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/spots';
+};
+
+export type ListSpotsErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type ListSpotsError = ListSpotsErrors[keyof ListSpotsErrors];
+
+export type ListSpotsResponses = {
+    /**
+     * 駅と施設
+     */
+    200: Spots;
+};
+
+export type ListSpotsResponse = ListSpotsResponses[keyof ListSpotsResponses];
+
+export type PostOfferData = {
+    body: PostOfferBody;
+    path?: never;
+    query?: never;
+    url: '/offers';
+};
+
+export type PostOfferErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type PostOfferError = PostOfferErrors[keyof PostOfferErrors];
+
+export type PostOfferResponses = {
+    /**
+     * 出した条件
+     */
+    201: Deal;
+};
+
+export type PostOfferResponse = PostOfferResponses[keyof PostOfferResponses];
+
+export type FindOffersData = {
+    body: FindOffersBody;
+    path?: never;
+    query?: never;
+    url: '/offers/search';
+};
+
+export type FindOffersErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type FindOffersError = FindOffersErrors[keyof FindOffersErrors];
+
+export type FindOffersResponses = {
+    /**
+     * 早くなる順の条件
+     */
+    200: FoundOffers;
+};
+
+export type FindOffersResponse = FindOffersResponses[keyof FindOffersResponses];
+
+export type AskOfferData = {
+    body: AskOfferBody;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/offers/{id}/ask';
+};
+
+export type AskOfferErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type AskOfferError = AskOfferErrors[keyof AskOfferErrors];
+
+export type AskOfferResponses = {
+    /**
+     * マッチした約束
+     */
+    201: Deal;
+};
+
+export type AskOfferResponse = AskOfferResponses[keyof AskOfferResponses];
+
+export type CancelOfferData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/offers/{id}/cancel';
+};
+
+export type CancelOfferErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type CancelOfferError = CancelOfferErrors[keyof CancelOfferErrors];
+
+export type CancelOfferResponses = {
+    /**
+     * 取り消した約束
+     */
+    200: Deal;
+};
+
+export type CancelOfferResponse = CancelOfferResponses[keyof CancelOfferResponses];
+
+export type ConfirmMeetingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/matches/{id}/met';
+};
+
+export type ConfirmMeetingErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type ConfirmMeetingError = ConfirmMeetingErrors[keyof ConfirmMeetingErrors];
+
+export type ConfirmMeetingResponses = {
+    /**
+     * 約束の今
+     */
+    200: Deal;
+};
+
+export type ConfirmMeetingResponse = ConfirmMeetingResponses[keyof ConfirmMeetingResponses];
+
+export type MyDealData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/deal';
+};
+
+export type MyDealErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type MyDealError = MyDealErrors[keyof MyDealErrors];
+
+export type MyDealResponses = {
+    /**
+     * 約束。無ければ null
+     */
+    200: Deal | null;
+};
+
+export type MyDealResponse = MyDealResponses[keyof MyDealResponses];

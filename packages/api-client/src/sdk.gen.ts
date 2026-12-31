@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptAskData, AcceptAskErrors, AcceptAskResponses, CloseAskData, CloseAskErrors, CloseAskResponses, OpenAskData, OpenAskErrors, OpenAskResponses, StartDemoData, StartDemoErrors, StartDemoResponses, YieldPlaceData, YieldPlaceErrors, YieldPlaceResponses } from './types.gen';
+import type { AcceptAskData, AcceptAskErrors, AcceptAskResponses, AskOfferData, AskOfferErrors, AskOfferResponses, CancelOfferData, CancelOfferErrors, CancelOfferResponses, CloseAskData, CloseAskErrors, CloseAskResponses, ConfirmMeetingData, ConfirmMeetingErrors, ConfirmMeetingResponses, FindOffersData, FindOffersErrors, FindOffersResponses, ListSpotsData, ListSpotsErrors, ListSpotsResponses, MyDealData, MyDealErrors, MyDealResponses, OpenAskData, OpenAskErrors, OpenAskResponses, PostOfferData, PostOfferErrors, PostOfferResponses, StartDemoData, StartDemoErrors, StartDemoResponses, YieldPlaceData, YieldPlaceErrors, YieldPlaceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -72,5 +72,80 @@ export const acceptAsk = <ThrowOnError extends boolean = false>(options: Options
 export const closeAsk = <ThrowOnError extends boolean = false>(options: Options<CloseAskData, ThrowOnError>): RequestResult<CloseAskResponses, CloseAskErrors, ThrowOnError> => (options.client ?? client).post<CloseAskResponses, CloseAskErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/asks/{id}/close',
+    ...options
+});
+
+/**
+ * 条件を出せる駅と施設
+ */
+export const listSpots = <ThrowOnError extends boolean = false>(options?: Options<ListSpotsData, ThrowOnError>): RequestResult<ListSpotsResponses, ListSpotsErrors, ThrowOnError> => (options?.client ?? client).get<ListSpotsResponses, ListSpotsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/spots',
+    ...options
+});
+
+/**
+ * 待てる人が条件を出す。1人が同時に持てる約束は1つ
+ */
+export const postOffer = <ThrowOnError extends boolean = false>(options: Options<PostOfferData, ThrowOnError>): RequestResult<PostOfferResponses, PostOfferErrors, ThrowOnError> => (options.client ?? client).post<PostOfferResponses, PostOfferErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/offers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 駅名や施設名で条件を探す。探した場所を URL に残さないように POST で受ける
+ */
+export const findOffers = <ThrowOnError extends boolean = false>(options: Options<FindOffersData, ThrowOnError>): RequestResult<FindOffersResponses, FindOffersErrors, ThrowOnError> => (options.client ?? client).post<FindOffersResponses, FindOffersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/offers/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 条件を選んでマッチする。お礼の分は押さえるだけで、まだ渡さない
+ */
+export const askOffer = <ThrowOnError extends boolean = false>(options: Options<AskOfferData, ThrowOnError>): RequestResult<AskOfferResponses, AskOfferErrors, ThrowOnError> => (options.client ?? client).post<AskOfferResponses, AskOfferErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/offers/{id}/ask',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 条件を取り下げるか、マッチを取り消す。押さえた分は元に戻る
+ */
+export const cancelOffer = <ThrowOnError extends boolean = false>(options: Options<CancelOfferData, ThrowOnError>): RequestResult<CancelOfferResponses, CancelOfferErrors, ThrowOnError> => (options.client ?? client).post<CancelOfferResponses, CancelOfferErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/offers/{id}/cancel',
+    ...options
+});
+
+/**
+ * 「会えた・入れ替わった」。2人とも押すとお礼の分が動く
+ */
+export const confirmMeeting = <ThrowOnError extends boolean = false>(options: Options<ConfirmMeetingData, ThrowOnError>): RequestResult<ConfirmMeetingResponses, ConfirmMeetingErrors, ThrowOnError> => (options.client ?? client).post<ConfirmMeetingResponses, ConfirmMeetingErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/matches/{id}/met',
+    ...options
+});
+
+/**
+ * 自分のいちばん新しい約束
+ */
+export const myDeal = <ThrowOnError extends boolean = false>(options?: Options<MyDealData, ThrowOnError>): RequestResult<MyDealResponses, MyDealErrors, ThrowOnError> => (options?.client ?? client).get<MyDealResponses, MyDealErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/deal',
     ...options
 });
