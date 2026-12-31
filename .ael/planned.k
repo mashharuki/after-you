@@ -11,22 +11,22 @@ ael.Requirement("two_phones_swap") {
 }
 
 ael.Requirement("ask_on_x") {
-    title = "Ask for minutes on X"
+    title = "Ask for USDC on X"
     statement = "A visitor posts a request with a link on X, and the past self answers it first."
     description = "「譲ってくれ」とリンクを X に投稿し、過去の自分が最初に返事をする"
     rationale = "設計10 流れ"
 }
 
-ael.Requirement("friends_send_minutes") {
-    title = "Friends send minutes"
-    statement = "A friend opens the shared link and sends minutes they saved by waiting."
-    description = "友だちがリンクを開き、貯めた分を送る（DBの規則とテストだけある）"
+ael.Requirement("friends_send_usdc") {
+    title = "Friends send USDC"
+    statement = "A friend opens the shared link and sends USDC they saved by yielding."
+    description = "友だちがリンクを開き、ゆずって貯めた USDC を送る（DBの規則とテストだけある）"
     rationale = "設計10 流れ"
 }
 
 ael.Requirement("offer_on_x") {
-    title = "Offer minutes on X"
-    statement = "A visitor offers spare minutes on X and decides who receives them."
+    title = "Offer USDC on X"
+    statement = "A visitor offers spare USDC on X and decides who receives them."
     description = "「譲ってあげてもいいよ」と投稿し、渡す相手を自分で決める"
     rationale = "設計10 流れ"
 }

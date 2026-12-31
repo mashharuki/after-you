@@ -1,14 +1,14 @@
 # AGENTS.md
 
-After You（お先にどうぞ）は、列をゆずると「分」が貯まり、急ぐ日の自分が使えるアプリです。AWS の大会「Amplify Your Ideas」に出します。構成とコマンドの一覧は [README.md](README.md) に、締切と提出物は [大会のルール](.claude/rules/hackathon.md) にあります。
+After You（お先にどうぞ）は、列をゆずるとお礼の USDC（お試し）が貯まり、急ぐ日の自分が使えるアプリです。AWS の大会「Amplify Your Ideas」に出します。構成とコマンドの一覧は [README.md](README.md) に、締切と提出物は [大会のルール](.claude/rules/hackathon.md) にあります。
 
 ## 変えてはいけないこと
 
-- 順番と分を変えるのは `migrations/` の SQL 関数だけ。画面と API は、頼んで結果を見せるだけにする。
+- 順番と USDC を変えるのは `migrations/` の SQL 関数だけ。画面と API は、頼んで結果を見せるだけにする。
 - API は本人のトークンのまま DB の関数を1つ呼ぶ。サーバーの特権は使わない。
 - 他の人の名前や ID を返さない。
-- 模擬の列で貯めた分を、本物の列で使わせない。
-- お金で順番を買えるようにしない。
+- 模擬の列で貯めた USDC を、本物の列で使わせない。
+- お礼の USDC は、ゆずって貯めた分と、最初のお試しだけ。アプリに買い足す道を作らない。本物の価値がある USDC を扱わない。
 - 模擬の客を本物の人のように見せない。
 - Service Worker に `/api` の返事を保存しない。
 - 登録画面を作らない。最初に押したとき、使い捨ての宛先でゲストになる。メールの確認を有効にすると、この仕組みが壊れる。
@@ -37,7 +37,7 @@ DB を触る前は [database.md](.claude/rules/database.md)、画面と API を�
 ## 確かめ方
 
 - `pnpm check`: 型、整形、使っていないコード、要件との結び付き。push の前に lefthook も流す。`.ael` に未コミットの変更があると、`ael check` はエラーで止まる。
-- `pnpm test:db`: 順番と分の規則。`migrations/` を変えたら必ず流す。
+- `pnpm test:db`: 順番と USDC の規則。`migrations/` を変えたら必ず流す。
 - `pnpm test:screen`: スマホの大きさの画面で一連の流れ。画面か API を変えたら必ず流す。
 
 `test:db` と `test:screen` は、`TEST_PG` でつないだ PostgreSQL に `after_you_test` と `after_you_e2e` という DB を作り直す。lefthook を飛ばしてチェックを避けない。

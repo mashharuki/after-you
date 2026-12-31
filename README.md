@@ -6,11 +6,15 @@ A hackathon entry for AWS Builder Center "Amplify Your Ideas". Work in progress.
 
 ## What works
 
-Open the page alone and press "I’m in a hurry" (急いでいます). Your future self lends you 8 minutes and you swap places with someone who is not in a hurry. Give up your place on a calm day, leave a message, and the next time you hurry your past self is the one who steps aside.
+Open the page alone on a day without a hurry. Let the last person in line go first, leave a short message, and 0.50 USDC is saved for a later you. Then a busy day comes: press "I’m in a hurry" (急いでいます), and the person who steps aside is your past self, who repeats the message and pays the 0.50 USDC.
 
-The other people in this line are simulated. The order and the minutes are real rows in PostgreSQL.
+All USDC in the app is for trial. It is a number in the database, not a token on a blockchain, and it has no value. It cannot be bought: the "Top up USDC" button always refuses, because only people who let someone go first can save it.
 
-Two real people can swap from their own phones at `/ja/offers` and `/en/offers`. A person who can wait posts the place, the line, how far ahead they can swap, the minutes they want as thanks and how long they stay. A person in a hurry searches by station or place, narrows by kind, and picks a card. Both then see the meeting point and the signs the other chose, and the thanks move only after both press "We met". Thanks are minutes, never money. The app does not know who stands in the physical line, so it records the agreement and the minutes, not the positions.
+The other people in this line are simulated. The order and the USDC amounts are real rows in PostgreSQL.
+
+Two real people can swap from their own phones at `/ja/offers` and `/en/offers`. A person who can wait posts the place, the line, how far ahead they can swap, the thanks they want (0 to 5.00 USDC) and how long they stay. A person in a hurry searches by station or place, narrows by kind, and picks a card. Both then see the meeting point and the signs the other chose, and the thanks move only after both press "We met". Before asking, the person in a hurry sees which past day pays and the message left on that day. If the wallet is short, the screen shows the missing amount, the offers that ask for nothing and the way to earn. The app does not know who stands in the physical line, so it records the agreement and the thanks, not the positions.
+
+Each wallet starts with 1.00 trial USDC, given once and spent last.
 
 Opened alone, the search also shows six offers marked "Simulated" that only that visitor sees and that use a separate wallet. The places are a fixed list of 24 stations and venues in `migrations/20261231000001_offers.sql`. The distance to a place is worked out on the phone, and the location is never sent.
 
@@ -27,7 +31,7 @@ The app can be installed on a phone. Without a connection it still opens, but th
 - `art`: the drawing behind the icons and the 16:9 covers
 - `packages/contract`: zod schemas and the generated `openapi.json`
 - `packages/api-client`: generated client, do not edit
-- `tests/after_you_db.py`: checks swaps and minutes against a real PostgreSQL
+- `tests/after_you_db.py`: checks swaps and USDC against a real PostgreSQL
 - `tests/screen`: plays the whole story on a phone-sized browser with [e2e](https://e2e.com/)
 - `tests/stand-in`: the backend those screen tests talk to. PostgreSQL and PostgREST are real; only the sign-in is faked
 - `.ael`: requirements and rules, bound to code and tests with [AEL](https://ael.sh/)

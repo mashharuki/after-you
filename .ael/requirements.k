@@ -19,32 +19,32 @@ ael.Requirement("no_sign_up_form") {
     rationale = "設計11 作る順番 1/4〜5"
 }
 
-ael.Requirement("future_self_lends") {
-    title = "Future self lends minutes"
-    statement = "A visitor without saved minutes meets their future self in line, who lends the minutes needed to move up."
-    description = "初めての人には未来の自分が現れ、足りない分を貸す"
-    rationale = "設計09 足したもの2"
+ael.Requirement("story_starts_by_yielding") {
+    title = "The story starts by yielding"
+    statement = "A first visitor gives up a place, saves the thanks, and meets their past self on the busy day that follows."
+    description = "初めての人はゆずる日から始まり、続く急ぐ日に必ず過去の自分に会える"
+    rationale = "依頼 2026-12-31 USDC に統一"
 }
 
 ael.Requirement("yield_pays_back") {
     title = "Giving up a place pays back"
-    statement = "Giving up a place repays the loan first and saves the remaining minutes with one chosen message."
-    description = "だれかにゆずると、まず未来の自分に返し、残りを一言と一緒に貯める"
-    rationale = "設計09 足したもの1と2"
+    statement = "Giving up a place saves the whole thanks in USDC with one chosen message."
+    description = "だれかにゆずると、お礼の USDC の全額を一言と一緒に貯める"
+    rationale = "設計09 足したもの1、依頼 2026-12-31 USDC に統一"
 }
 
 ael.Requirement("past_self_appears") {
     title = "Past self appears"
-    statement = "On a later busy day the past self stands in line, repeats the message left behind and pays the minutes."
-    description = "急ぐ日に過去の自分が列に現れ、残した一言を話して分を払う"
+    statement = "On a later busy day the past self stands in line, repeats the message left behind and pays the USDC."
+    description = "急ぐ日に過去の自分が列に現れ、残した一言を話して USDC を払う"
     rationale = "設計09 足したもの1"
 }
 
-ael.Requirement("money_is_refused") {
-    title = "Money is refused"
-    statement = "Pressing the pay button explains that time is not for sale and changes nothing in the line."
-    description = "お金を払うボタンは必ず断る"
-    rationale = "設計09 足したもの4"
+ael.Requirement("top_up_is_refused") {
+    title = "Topping up is refused"
+    statement = "Pressing the top up button explains that USDC comes only from yielding and changes nothing in the line."
+    description = "USDC を買い足すボタンは必ず断る。ゆずった人だけが貯められる"
+    rationale = "設計09 足したもの4、依頼 2026-12-31 USDC に統一"
 }
 
 ael.Requirement("honest_story") {
@@ -56,8 +56,8 @@ ael.Requirement("honest_story") {
 
 ael.Requirement("change_of_mind") {
     title = "Changing your mind is free"
-    statement = "A visitor who decides to wait after all gets every collected minute back."
-    description = "頼んだあとにやめると、集まった分が元に戻る"
+    statement = "A visitor who decides to wait after all gets all of the collected USDC back."
+    description = "頼んだあとにやめると、集まった USDC が元に戻る"
     rationale = "設計11 API POST /asks/{id}/close"
 }
 
@@ -97,12 +97,12 @@ ael.Requirement("phone_layout") {
 }
 
 # マケプレ型。待てる人が条件を出し、急ぐ人が場所で探して選ぶ。
-# お礼は分だけ。お金のお礼は money_is_refused と「お金で順番を買えるようにしない」に反する
+# お礼は、ゆずって貯めたお試しの USDC と、最初に一度だけ渡す分だけ。買い足しは top_up_is_refused で断る
 
 ael.Requirement("post_waiting_offer") {
     title = "Post a waiting offer"
-    statement = "A person who can wait posts the place, the line, how far ahead they can swap, the minutes they want as thanks and how long they stay in line."
-    description = "待てる人が、場所、どの列か、何分前と入れ替われるか、欲しいお礼の分、いつまで並ぶかを出す"
+    statement = "A person who can wait posts the place, the line, how far ahead they can swap, the USDC they want as thanks and how long they stay in line."
+    description = "待てる人が、場所、どの列か、何分前と入れ替われるか、欲しいお礼の USDC、いつまで並ぶかを出す"
     rationale = "依頼 2026-12-31 マケプレ型"
 }
 
@@ -123,7 +123,7 @@ ael.Requirement("filter_offers_by_kind") {
 ael.Requirement("offer_shows_the_swap") {
     title = "An offer shows the swap"
     statement = "Before asking, the person in a hurry sees that only the two of them change places, how much sooner they get in, the thanks and the deadline, while the reason for hurrying stays hidden."
-    description = "頼む前に、入れ替わるのは2人だけであること、早くなる分、お礼、期限が見える。急ぐ理由は相手に見せない"
+    description = "頼む前に、入れ替わるのは2人だけであること、早くなる時間、お礼の USDC、期限が見える。急ぐ理由は相手に見せない"
     rationale = "画面ラフ 2026-12-31 2. 条件の詳細"
 }
 
@@ -136,15 +136,43 @@ ael.Requirement("match_shows_where_to_meet") {
 
 ael.Requirement("thanks_move_after_meeting") {
     title = "Thanks move after meeting"
-    statement = "The thanks in minutes move only after both people confirm they met and swapped, and cancelling before that moves nothing."
-    description = "お礼の分は、2人が会えて入れ替わったと押してから動く。その前に取り消すと何も動かない"
+    statement = "The thanks in USDC move only after both people confirm they met and swapped, and cancelling before that moves nothing."
+    description = "お礼の USDC は、2人が会えて入れ替わったと押してから動く。その前に取り消すと何も動かない"
     rationale = "画面ラフ 2026-12-31 3. マッチ成立"
+}
+
+ael.Requirement("yielder_sets_the_price") {
+    title = "The yielder sets the price"
+    statement = "A person who can wait sets the thanks from 0 to 5.00 USDC in steps of 0.10, and zero reads as a free favor."
+    description = "待てる人が、お礼を 0〜5.00 USDC で自分で決める。0 は「お礼なしでいいよ」と出る"
+    rationale = "依頼 2026-12-31 USDC に統一"
+}
+
+ael.Requirement("past_self_pays_in_market") {
+    title = "Past self pays in the market"
+    statement = "Before asking, a person in a hurry sees which past day pays the thanks and the message left on that day."
+    description = "マケプレでも、いつの自分が払うかと、その日に残した一言が見える"
+    rationale = "依頼 2026-12-31 USDC に統一"
+}
+
+ael.Requirement("trial_usdc_is_labelled") {
+    title = "Trial USDC is labelled"
+    statement = "Each wallet receives 1.00 trial USDC once, and every amount is labelled as having no real value."
+    description = "お試しの 1.00 USDC を一度だけ渡し、本物のお金ではないことをいつも書く"
+    rationale = "依頼 2026-12-31 USDC に統一"
+}
+
+ael.Requirement("short_on_usdc") {
+    title = "Short on USDC"
+    statement = "A person who cannot cover the thanks sees the missing amount, the free offers and the way to earn by yielding."
+    description = "足りないときは、足りない額と、お礼なしの条件、ゆずって貯める道を出す"
+    rationale = "依頼 2026-12-31 USDC に統一"
 }
 
 impl.Bind(ref.requirement("solo_visit")) {
     verified_by = [
-        impl.symbol("future_self_lets_a_first_visitor_go_first")
-        impl.symbol("test_first_solo_visit_borrows_from_the_future_self")
+        impl.symbol("the_first_visit_ends_with_the_past_self_paying")
+        impl.symbol("test_the_first_visit_meets_the_past_self")
     ]
 }
 
@@ -152,43 +180,78 @@ impl.Bind(ref.requirement("no_sign_up_form")) {
     verified_by = [impl.symbol("nothing_asks_for_a_name_or_an_email")]
 }
 
-impl.Bind(ref.requirement("future_self_lends")) {
+impl.Bind(ref.requirement("story_starts_by_yielding")) {
     verified_by = [
-        impl.symbol("future_self_lets_a_first_visitor_go_first")
-        impl.symbol("test_first_solo_visit_borrows_from_the_future_self")
+        impl.symbol("the_first_visit_ends_with_the_past_self_paying")
+        impl.symbol("test_the_first_visit_meets_the_past_self")
     ]
 }
 
 impl.Bind(ref.requirement("yield_pays_back")) {
     verified_by = [
-        impl.symbol("giving_up_a_place_pays_the_loan_and_saves_the_rest")
-        impl.symbol("test_giving_up_a_place_pays_the_loan_first")
+        impl.symbol("giving_up_a_place_saves_all_the_thanks")
+        impl.symbol("a_yielder_leaves_a_word_after_the_thanks_arrive")
+        impl.symbol("test_giving_up_a_place_saves_all_the_thanks")
+        impl.symbol("test_a_yielder_leaves_a_message_after_the_thanks_arrive")
     ]
 }
 
 impl.Bind(ref.requirement("past_self_appears")) {
     verified_by = [
-        impl.symbol("past_self_returns_with_the_message_left_behind")
-        impl.symbol("test_the_past_self_pays_with_the_message_left_behind")
+        impl.symbol("the_first_visit_ends_with_the_past_self_paying")
+        impl.symbol("test_the_first_visit_meets_the_past_self")
     ]
 }
 
-impl.Bind(ref.requirement("money_is_refused")) {
-    verified_by = [impl.symbol("money_never_buys_a_place")]
+impl.Bind(ref.requirement("top_up_is_refused")) {
+    verified_by = [
+        impl.symbol("topping_up_is_always_refused")
+    ]
+}
+
+impl.Bind(ref.requirement("yielder_sets_the_price")) {
+    verified_by = [
+        impl.symbol("a_person_who_can_wait_posts_an_offer")
+        impl.symbol("a_yielder_can_ask_for_nothing")
+        impl.symbol("test_the_yielder_sets_the_price")
+    ]
+}
+
+impl.Bind(ref.requirement("past_self_pays_in_market")) {
+    verified_by = [
+        impl.symbol("past_self_pays_in_the_market_with_the_message_left_behind")
+        impl.symbol("test_an_offer_shows_who_pays_and_never_the_signs")
+    ]
+}
+
+impl.Bind(ref.requirement("trial_usdc_is_labelled")) {
+    verified_by = [
+        impl.symbol("every_amount_is_labelled_as_trial_usdc")
+        impl.symbol("test_trial_usdc_arrives_once_and_is_spent_last")
+    ]
+}
+
+impl.Bind(ref.requirement("short_on_usdc")) {
+    verified_by = [
+        impl.symbol("usdc_spent_elsewhere_leaves_a_way_to_earn_more")
+        impl.symbol("a_short_wallet_leads_to_free_offers_and_to_yielding")
+        impl.symbol("test_a_short_wallet_cannot_ask")
+        impl.symbol("test_a_hurried_person_without_usdc_learns_how_much_is_missing")
+    ]
 }
 
 impl.Bind(ref.requirement("honest_story")) {
     verified_by = [
         impl.symbol("the_screen_says_the_other_people_are_simulated")
-        impl.symbol("future_self_lets_a_first_visitor_go_first")
+        impl.symbol("the_first_visit_ends_with_the_past_self_paying")
         impl.symbol("an_offer_shows_the_swap_before_asking")
     ]
 }
 
 impl.Bind(ref.requirement("change_of_mind")) {
     verified_by = [
-        impl.symbol("waiting_after_all_returns_the_borrowed_minutes")
-        impl.symbol("test_changing_your_mind_returns_the_minutes")
+        impl.symbol("waiting_after_all_returns_the_usdc")
+        impl.symbol("test_changing_your_mind_returns_the_usdc")
     ]
 }
 
@@ -226,7 +289,7 @@ impl.Bind(ref.requirement("phone_layout")) {
 impl.Bind(ref.requirement("way_out")) {
     verified_by = [
         impl.symbol("a_request_that_ended_elsewhere_offers_only_a_fresh_start")
-        impl.symbol("starting_over_after_a_lost_answer_hides_the_old_minutes")
+        impl.symbol("starting_over_after_a_lost_answer_hides_the_old_usdc")
         impl.symbol("the_page_opens_offline_and_recovers")
         impl.symbol("a_press_counts_while_the_screen_checks_for_news")
     ]
@@ -256,7 +319,7 @@ impl.Bind(ref.requirement("filter_offers_by_kind")) {
 impl.Bind(ref.requirement("offer_shows_the_swap")) {
     verified_by = [
         impl.symbol("an_offer_shows_the_swap_before_asking")
-        impl.symbol("test_an_offer_shows_its_price_and_never_the_signs")
+        impl.symbol("test_an_offer_shows_who_pays_and_never_the_signs")
     ]
 }
 
@@ -270,7 +333,7 @@ impl.Bind(ref.requirement("match_shows_where_to_meet")) {
 impl.Bind(ref.requirement("thanks_move_after_meeting")) {
     verified_by = [
         impl.symbol("two_people_meet_by_their_signs_and_then_the_thanks_move")
-        impl.symbol("cancelling_a_match_returns_the_minutes")
+        impl.symbol("cancelling_a_match_returns_the_usdc")
         impl.symbol("test_thanks_move_after_both_confirm_they_met")
         impl.symbol("test_cancelling_a_match_moves_nothing")
     ]
