@@ -13,6 +13,7 @@
     "types": "pnpm -r types && tsc -p tests",
     "knip": "knip",
     "dup": "jscpd .",
+    "web": "pnpm --filter web",
     "build": "pnpm --filter web build",
     "format": "biome format --write .",
     "check": "pnpm gen && git diff --exit-code packages && ael check --no-daemon && pnpm trace && git diff --exit-code docs && pnpm lint && pnpm types && pnpm knip && pnpm dup",
