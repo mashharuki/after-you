@@ -9,12 +9,12 @@ import {
   FindOffersBody,
   FoundOffers,
   Line,
+  MessageBody,
   MyDeal,
   OpenAskBody,
   PostOfferBody,
   Spots,
   StartDemoBody,
-  YieldBody,
 } from './index.ts';
 
 const json = (schema: z.ZodType, description: string) => ({
@@ -50,16 +50,16 @@ const doc = createDocument({
         operationId: 'yieldPlace',
         summary: '模擬の列で、いちばん後ろの急いでいる人にゆずる',
         requestParams: id,
-        requestBody: body(YieldBody),
+        requestBody: body(MessageBody),
         responses: { '200': json(Line, 'ゆずった後の列'), ...errors },
       },
     },
     '/asks': {
       post: {
         operationId: 'openAsk',
-        summary: '急いでいると頼む。過去の自分が払い、足りなければ未来の自分から借りられる',
+        summary: '急いでいると頼む。過去の自分がお礼を払う。足りなければ、足りない額を返す',
         requestBody: body(OpenAskBody),
-        responses: { '201': json(Ask, '頼みと、分を出してくれた自分'), ...errors },
+        responses: { '201': json(Ask, '頼みと、払ってくれる過去の自分'), ...errors },
       },
     },
     '/asks/{id}/accept': {
@@ -73,7 +73,7 @@ const doc = createDocument({
     '/asks/{id}/close': {
       post: {
         operationId: 'closeAsk',
-        summary: '頼むのをやめる。集まった分は元に戻る',
+        summary: '頼むのをやめる。集まった USDC は元に戻る',
         requestParams: id,
         responses: { '204': { description: 'やめた' }, ...errors },
       },
@@ -104,7 +104,7 @@ const doc = createDocument({
     '/offers/{id}/ask': {
       post: {
         operationId: 'askOffer',
-        summary: '条件を選んでマッチする。お礼の分は押さえるだけで、まだ渡さない',
+        summary: '条件を選んでマッチする。お礼は押さえるだけで、まだ渡さない',
         requestParams: id,
         requestBody: body(AskOfferBody),
         responses: { '201': json(Deal, 'マッチした約束'), ...errors },
@@ -113,15 +113,24 @@ const doc = createDocument({
     '/offers/{id}/cancel': {
       post: {
         operationId: 'cancelOffer',
-        summary: '条件を取り下げるか、マッチを取り消す。押さえた分は元に戻る',
+        summary: '条件を取り下げるか、マッチを取り消す。押さえた USDC は元に戻る',
         requestParams: id,
         responses: { '200': json(Deal, '取り消した約束'), ...errors },
+      },
+    },
+    '/offers/{id}/message': {
+      post: {
+        operationId: 'leaveMessage',
+        summary: '届いたお礼に、いつかの自分への一言を付ける。ゆずった人が1回だけ',
+        requestParams: id,
+        requestBody: body(MessageBody),
+        responses: { '200': json(Deal, '一言を付けた約束'), ...errors },
       },
     },
     '/matches/{id}/met': {
       post: {
         operationId: 'confirmMeeting',
-        summary: '「会えた・入れ替わった」。2人とも押すとお礼の分が動く',
+        summary: '「会えた・入れ替わった」。2人とも押すとお礼が動く',
         requestParams: id,
         responses: { '200': json(Deal, '約束の今'), ...errors },
       },

@@ -4,7 +4,7 @@ import { dbRoute } from '@/lib/backend';
 export const POST = dbRoute({
   input: OpenAskBody,
   fn: 'ask_in_line',
-  args: ({ queueId, needed, borrow }) => ({ p_queue: queueId, p_needed: needed, p_borrow: borrow }),
+  args: ({ queueId }) => ({ p_queue: queueId }),
   output: Ask,
   status: 201,
 });

@@ -104,7 +104,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/YieldBody"
+                "$ref": "#/components/schemas/MessageBody"
               }
             }
           }
@@ -166,7 +166,7 @@
     "/asks": {
       "post": {
         "operationId": "openAsk",
-        "summary": "急いでいると頼む。過去の自分が払い、足りなければ未来の自分から借りられる",
+        "summary": "急いでいると頼む。過去の自分がお礼を払う。足りなければ、足りない額を返す",
         "requestBody": {
           "required": true,
           "content": {
@@ -179,7 +179,7 @@
         },
         "responses": {
           "201": {
-            "description": "頼みと、分を出してくれた自分",
+            "description": "頼みと、払ってくれる過去の自分",
             "content": {
               "application/json": {
                 "schema": {
@@ -304,7 +304,7 @@
     "/asks/{id}/close": {
       "post": {
         "operationId": "closeAsk",
-        "summary": "頼むのをやめる。集まった分は元に戻る",
+        "summary": "頼むのをやめる。集まった USDC は元に戻る",
         "parameters": [
           {
             "in": "path",
@@ -561,7 +561,7 @@
     "/offers/{id}/ask": {
       "post": {
         "operationId": "askOffer",
-        "summary": "条件を選んでマッチする。お礼の分は押さえるだけで、まだ渡さない",
+        "summary": "条件を選んでマッチする。お礼は押さえるだけで、まだ渡さない",
         "parameters": [
           {
             "in": "path",
@@ -641,7 +641,7 @@
     "/offers/{id}/cancel": {
       "post": {
         "operationId": "cancelOffer",
-        "summary": "条件を取り下げるか、マッチを取り消す。押さえた分は元に戻る",
+        "summary": "条件を取り下げるか、マッチを取り消す。押さえた USDC は元に戻る",
         "parameters": [
           {
             "in": "path",
@@ -708,10 +708,90 @@
         }
       }
     },
+    "/offers/{id}/message": {
+      "post": {
+        "operationId": "leaveMessage",
+        "summary": "届いたお礼に、いつかの自分への一言を付ける。ゆずった人が1回だけ",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "一言を付けた約束",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/matches/{id}/met": {
       "post": {
         "operationId": "confirmMeeting",
-        "summary": "「会えた・入れ替わった」。2人とも押すとお礼の分が動く",
+        "summary": "「会えた・入れ替わった」。2人とも押すとお礼が動く",
         "parameters": [
           {
             "in": "path",
@@ -862,7 +942,7 @@
           "scene"
         ]
       },
-      "YieldBody": {
+      "MessageBody": {
         "type": "object",
         "properties": {
           "message": {
@@ -888,22 +968,10 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "needed": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 60,
-            "description": "ほしい分数"
-          },
-          "borrow": {
-            "default": false,
-            "description": "足りない分を未来の自分から借りる",
-            "type": "boolean"
           }
         },
         "required": [
-          "queueId",
-          "needed"
+          "queueId"
         ]
       },
       "PostOfferBody": {
@@ -922,7 +990,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40,
-            "pattern": "^(?!.*([@¥￥$＄€]|:\\/\\/|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円)).*$",
+            "pattern": "^(?!.*([@¥￥$＄€]|[uU][sS][dD]|:\\/\\/|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円)).*$",
             "description": "どの列か。お金の話と連絡先は書けない"
           },
           "minutesSooner": {
@@ -932,8 +1000,10 @@
           },
           "thanks": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 20
+            "minimum": 0,
+            "maximum": 5000000,
+            "multipleOf": 100000,
+            "description": "ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし"
           },
           "stayMinutes": {
             "type": "integer",
@@ -1027,6 +1097,11 @@
                 "type": "null"
               }
             ]
+          },
+          "free": {
+            "default": false,
+            "description": "お礼なしの条件だけに絞る",
+            "type": "boolean"
           }
         }
       },
@@ -1053,6 +1128,20 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 30
+          },
+          "thanks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "自分がゆずると受け取るお礼。ゆずる場面でなければ null"
           },
           "people": {
             "type": "array",
@@ -1083,18 +1172,18 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "ゆずって貯めた分"
+                "description": "ゆずって貯めた USDC"
               },
-              "owed": {
+              "trial": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 20,
-                "description": "未来の自分に借りている分"
+                "maximum": 9007199254740991,
+                "description": "アプリが最初に一度だけ渡した USDC の残り"
               }
             },
             "required": [
               "saved",
-              "owed"
+              "trial"
             ],
             "additionalProperties": false
           }
@@ -1102,6 +1191,7 @@
         "required": [
           "queueId",
           "minutesPerPerson",
+          "thanks",
           "people",
           "wallet"
         ],
@@ -1123,7 +1213,7 @@
               "NOBODY_CAN_YIELD",
               "OFFER_GONE",
               "DEAL_IN_PROGRESS",
-              "NOT_ENOUGH_MINUTES",
+              "NOT_ENOUGH_USDC",
               "UNAVAILABLE"
             ]
           }
@@ -1142,12 +1232,24 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "thanks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "ゆずる人が決めたお礼"
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "足りない額"
+          },
           "helpers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Helper"
+              "$ref": "#/components/schemas/PastSelf"
             },
-            "description": "分を出してくれた自分。古い順"
+            "description": "払ってくれる過去の自分。古い順"
           },
           "yielderPlaceId": {
             "anyOf": [
@@ -1160,75 +1262,54 @@
                 "type": "null"
               }
             ],
-            "description": "集まった分で入れ替われる、いちばん前の人"
+            "description": "入れ替われる、いちばん前の人。足りなければ null"
           }
         },
         "required": [
           "askId",
+          "thanks",
+          "missing",
           "helpers",
           "yielderPlaceId"
         ],
         "additionalProperties": false
       },
-      "Helper": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "const": "past_self"
-              },
-              "minutes": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
-              "earnedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-              },
-              "message": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/MessageKey"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "kind",
-              "minutes",
-              "earnedAt",
-              "message"
-            ],
-            "additionalProperties": false
+      "PastSelf": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "past_self"
           },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "const": "future_self"
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+          },
+          "earnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageKey"
               },
-              "minutes": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "kind",
-              "minutes"
-            ],
-            "additionalProperties": false
+            ]
           }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "earnedAt",
+          "message"
         ],
-        "type": "object"
+        "additionalProperties": false
       },
       "Spots": {
         "type": "array",
@@ -1285,20 +1366,31 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "ゆずって貯めた分"
+                "description": "ゆずって貯めた USDC"
               },
-              "owed": {
+              "trial": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 20,
-                "description": "未来の自分に借りている分"
+                "maximum": 9007199254740991,
+                "description": "アプリが最初に一度だけ渡した USDC の残り"
               }
             },
             "required": [
               "saved",
-              "owed"
+              "trial"
             ],
             "additionalProperties": false
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "届いたお礼に付けた、いつかの自分への一言"
           },
           "match": {
             "anyOf": [
@@ -1317,6 +1409,7 @@
           "status",
           "offer",
           "wallet",
+          "message",
           "match"
         ],
         "additionalProperties": false,
@@ -1368,9 +1461,10 @@
           },
           "thanks": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 20,
-            "description": "お礼の分"
+            "minimum": 0,
+            "maximum": 5000000,
+            "multipleOf": 100000,
+            "description": "ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし"
           },
           "until": {
             "type": "string",
@@ -1502,9 +1596,10 @@
           },
           "thanks": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 20,
-            "description": "お礼の分"
+            "minimum": 0,
+            "maximum": 5000000,
+            "multipleOf": 100000,
+            "description": "ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし"
           },
           "until": {
             "type": "string",
@@ -1517,32 +1612,42 @@
             "description": "模擬の人が出した、本人だけに見える条件"
           },
           "pay": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "saved": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "borrowed": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
+            "type": "object",
+            "properties": {
+              "helpers": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PastSelf"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Trial"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "past_self": "#/components/schemas/PastSelf",
+                      "trial": "#/components/schemas/Trial"
+                    }
                   }
-                },
-                "required": [
-                  "saved",
-                  "borrowed"
-                ],
-                "additionalProperties": false
+                }
               },
-              {
-                "type": "null"
+              "missing": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
               }
+            },
+            "required": [
+              "helpers",
+              "missing"
             ],
-            "description": "お礼を自分の分と前借りのどちらで払うか。前借りの枠も足りなければ null"
+            "additionalProperties": false,
+            "description": "お礼をだれがいくら払うか。ゆずって貯めた分を古い順に使い、お試しは最後。missing は足りない額"
           }
         },
         "required": [
@@ -1555,6 +1660,26 @@
           "until",
           "simulated",
           "pay"
+        ],
+        "additionalProperties": false
+      },
+      "Trial": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "trial"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
         ],
         "additionalProperties": false
       },

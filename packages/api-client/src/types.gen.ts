@@ -11,7 +11,7 @@ export type StartDemoBody = {
     scene: 'hurry' | 'calm';
 };
 
-export type YieldBody = {
+export type MessageBody = {
     message: MessageKey;
 };
 
@@ -22,14 +22,6 @@ export type MessageKey = 'coffee' | 'cheer';
 
 export type OpenAskBody = {
     queueId: string;
-    /**
-     * ほしい分数
-     */
-    needed: number;
-    /**
-     * 足りない分を未来の自分から借りる
-     */
-    borrow?: boolean;
 };
 
 export type PostOfferBody = {
@@ -43,6 +35,9 @@ export type PostOfferBody = {
      */
     line: string;
     minutesSooner: number;
+    /**
+     * ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし
+     */
     thanks: number;
     /**
      * 今から何分並ぶか
@@ -70,6 +65,10 @@ export type Signs = {
 export type FindOffersBody = {
     query?: string;
     kind?: OfferKind | null;
+    /**
+     * お礼なしの条件だけに絞る
+     */
+    free?: boolean;
 };
 
 export type AskOfferBody = {
@@ -80,6 +79,10 @@ export type Line = {
     queueId: string;
     minutesPerPerson: number;
     /**
+     * 自分がゆずると受け取るお礼。ゆずる場面でなければ null
+     */
+    thanks: number | null;
+    /**
      * 前から順。名前は返さない
      */
     people: Array<{
@@ -88,13 +91,13 @@ export type Line = {
     }>;
     wallet: {
         /**
-         * ゆずって貯めた分
+         * ゆずって貯めた USDC
          */
         saved: number;
         /**
-         * 未来の自分に借りている分
+         * アプリが最初に一度だけ渡した USDC の残り
          */
-        owed: number;
+        trial: number;
     };
 };
 
@@ -102,29 +105,37 @@ export type Line = {
  * 説明の文は画面が言語ごとに持つ
  */
 export type ApiError = {
-    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'NOT_ENOUGH_MINUTES' | 'UNAVAILABLE';
+    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'NOT_ENOUGH_USDC' | 'UNAVAILABLE';
 };
 
 export type Ask = {
     askId: string;
     /**
-     * 分を出してくれた自分。古い順
+     * ゆずる人が決めたお礼
      */
-    helpers: Array<Helper>;
+    thanks: number;
     /**
-     * 集まった分で入れ替われる、いちばん前の人
+     * 足りない額
+     */
+    missing: number;
+    /**
+     * 払ってくれる過去の自分。古い順
+     */
+    helpers: Array<PastSelf>;
+    /**
+     * 入れ替われる、いちばん前の人。足りなければ null
      */
     yielderPlaceId: string | null;
 };
 
-export type Helper = {
+export type PastSelf = {
     kind: 'past_self';
-    minutes: number;
+    /**
+     * 100万分の1 USDC の整数。500000 が 0.50 USDC
+     */
+    amount: number;
     earnedAt: string;
     message: MessageKey | null;
-} | {
-    kind: 'future_self';
-    minutes: number;
 };
 
 /**
@@ -148,14 +159,18 @@ export type Deal = {
     offer: Offer;
     wallet: {
         /**
-         * ゆずって貯めた分
+         * ゆずって貯めた USDC
          */
         saved: number;
         /**
-         * 未来の自分に借りている分
+         * アプリが最初に一度だけ渡した USDC の残り
          */
-        owed: number;
+        trial: number;
     };
+    /**
+     * 届いたお礼に付けた、いつかの自分への一言
+     */
+    message: MessageKey | null;
     /**
      * マッチしている間だけ入る
      */
@@ -180,7 +195,7 @@ export type Offer = {
      */
     minutesSooner: number;
     /**
-     * お礼の分
+     * ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし
      */
     thanks: number;
     /**
@@ -229,7 +244,7 @@ export type FoundOffer = {
      */
     minutesSooner: number;
     /**
-     * お礼の分
+     * ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし
      */
     thanks: number;
     /**
@@ -241,12 +256,23 @@ export type FoundOffer = {
      */
     simulated: boolean;
     /**
-     * お礼を自分の分と前借りのどちらで払うか。前借りの枠も足りなければ null
+     * お礼をだれがいくら払うか。ゆずって貯めた分を古い順に使い、お試しは最後。missing は足りない額
      */
     pay: {
-        saved: number;
-        borrowed: number;
-    } | null;
+        helpers: Array<PastSelf | Trial>;
+        /**
+         * 100万分の1 USDC の整数。500000 が 0.50 USDC
+         */
+        missing: number;
+    };
+};
+
+export type Trial = {
+    kind: 'trial';
+    /**
+     * 100万分の1 USDC の整数。500000 が 0.50 USDC
+     */
+    amount: number;
 };
 
 /**
@@ -295,7 +321,7 @@ export type StartDemoResponses = {
 export type StartDemoResponse = StartDemoResponses[keyof StartDemoResponses];
 
 export type YieldPlaceData = {
-    body: YieldBody;
+    body: MessageBody;
     path: {
         id: string;
     };
@@ -363,7 +389,7 @@ export type OpenAskError = OpenAskErrors[keyof OpenAskErrors];
 
 export type OpenAskResponses = {
     /**
-     * 頼みと、分を出してくれた自分
+     * 頼みと、払ってくれる過去の自分
      */
     201: Ask;
 };
@@ -636,6 +662,45 @@ export type CancelOfferResponses = {
 };
 
 export type CancelOfferResponse = CancelOfferResponses[keyof CancelOfferResponses];
+
+export type LeaveMessageData = {
+    body: MessageBody;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/offers/{id}/message';
+};
+
+export type LeaveMessageErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type LeaveMessageError = LeaveMessageErrors[keyof LeaveMessageErrors];
+
+export type LeaveMessageResponses = {
+    /**
+     * 一言を付けた約束
+     */
+    200: Deal;
+};
+
+export type LeaveMessageResponse = LeaveMessageResponses[keyof LeaveMessageResponses];
 
 export type ConfirmMeetingData = {
     body?: never;

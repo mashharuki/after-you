@@ -4,7 +4,7 @@ import { dbRoute } from '@/lib/backend';
 export const POST = dbRoute({
   input: FindOffersBody,
   fn: 'find_offers',
-  args: ({ query, kind }) => ({ p_query: query, p_kind: kind }),
+  args: ({ query, kind, free }) => ({ p_query: query, p_kind: kind, p_free: free }),
   output: FoundOffers,
   status: 200,
 });
