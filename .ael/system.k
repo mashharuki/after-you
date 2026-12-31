@@ -30,6 +30,9 @@ ael.Component("story") {
 impl.Bind(ref.component("story")) {
     owns = [
         impl.glob("apps/web/lib/story.ts")
+        impl.glob("apps/web/lib/client.ts")
+        impl.glob("apps/web/lib/market.ts")
+        impl.glob("apps/web/lib/trade.ts")
         impl.glob("apps/web/lib/perform.ts")
         impl.glob("apps/web/lib/tell.ts")
         impl.glob("apps/web/lib/guest.ts")
@@ -66,7 +69,7 @@ impl.Bind(ref.component("contract")) {
 ael.Component("api") {
     title = "API"
     statement = "Checks each request and calls one database function with the caller's own token."
-    description = "5つの入口。判断はせず、確かめて DB に渡す"
+    description = "12の入口。判断はせず、確かめて DB に渡す"
     uses = [
         ael.Use(ref.component("contract")) { purpose = "入力を確かめる" }
         ael.Use(ref.component("ledger")) { purpose = "DB の関数を呼ぶ" }
@@ -87,6 +90,7 @@ impl.Bind(ref.component("ledger")) {
     code = [
         impl.file("migrations/20261230000001_after_you.sql", purpose = "列、分、入れ替わりの規則")
         impl.file("migrations/20261230000002_solo_demo.sql", purpose = "1人で試す模擬の列")
+        impl.file("migrations/20261231000001_offers.sql", purpose = "待てる人の条件、マッチ、お礼の受け渡し")
     ]
 }
 
@@ -325,5 +329,177 @@ ael.Operation(ref.component("story"), "speak") {
 impl.Bind(ref.component("story").operation("speak")) {
     code = [
         impl.symbol("COPIES", file = "apps/web/lib/copy/index.ts")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "post_offer") {
+    title = "Post an offer"
+    statement = "Keeps one live offer per person with its place, line, terms and deadline."
+    description = "待てる人の条件を1人1つだけ預かる"
+    satisfies = [
+        ref.requirement("post_waiting_offer")
+    ]
+    preserves = [
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("post_offer")) {
+    code = [
+        impl.file("migrations/20261231000001_offers.sql", purpose = "public.post_offer / public.list_spots")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "find_offers") {
+    title = "Find offers"
+    statement = "Returns open offers at a place, soonest first, without names, user IDs or signs."
+    description = "場所と種類で条件を探し、早くなる順に返す"
+    satisfies = [
+        ref.requirement("find_offers_by_place")
+        ref.requirement("filter_offers_by_kind")
+        ref.requirement("offer_shows_the_swap")
+    ]
+    preserves = [
+        ref.invariant("others_stay_anonymous")
+        ref.invariant("simulated_minutes_apart")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("find_offers")) {
+    code = [
+        impl.file("migrations/20261231000001_offers.sql", purpose = "public.find_offers")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "ask_offer") {
+    title = "Choose an offer"
+    statement = "Locks the offer, reserves the thanks and shows both people the meeting point and the signs."
+    description = "条件を1人だけが選べるようにし、お礼の分を押さえる"
+    satisfies = [
+        ref.requirement("match_shows_where_to_meet")
+    ]
+    preserves = [
+        ref.invariant("one_accept_wins")
+        ref.invariant("enough_minutes")
+        ref.invariant("loan_limit")
+        ref.invariant("oldest_first")
+        ref.invariant("simulated_minutes_apart")
+        ref.invariant("others_stay_anonymous")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("ask_offer")) {
+    code = [
+        impl.file("migrations/20261231000001_offers.sql", purpose = "public.ask_offer / public.my_deal")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "confirm_meeting") {
+    title = "Confirm the meeting"
+    statement = "Pays the reserved thanks once both people confirm that they met and swapped."
+    description = "2人とも「会えた」と押したら、お礼の分を渡す"
+    satisfies = [
+        ref.requirement("thanks_move_after_meeting")
+    ]
+    preserves = [
+        ref.invariant("minutes_are_conserved")
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("confirm_meeting")) {
+    code = [
+        impl.file("migrations/20261231000001_offers.sql", purpose = "public.confirm_meeting")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "cancel_offer") {
+    title = "Cancel an offer or a match"
+    statement = "Returns the reserved minutes to where they came from, and reopens the offer when the hurried person leaves."
+    description = "マッチや条件を取り消し、押さえた分を元に戻す"
+    satisfies = [
+        ref.requirement("thanks_move_after_meeting")
+    ]
+    preserves = [
+        ref.invariant("minutes_are_conserved")
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("cancel_offer")) {
+    code = [
+        impl.file("migrations/20261231000001_offers.sql", purpose = "public.cancel_offer")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "search_offers") {
+    title = "Search offers"
+    statement = "Draws the search box, the kind chips and the offer cards, and marks simulated offers."
+    description = "探す画面。検索欄、種類、条件のカードを描く"
+    satisfies = [
+        ref.requirement("find_offers_by_place")
+        ref.requirement("filter_offers_by_kind")
+        ref.requirement("honest_story")
+        ref.requirement("phone_layout")
+    ]
+}
+impl.Bind(ref.component("screen").operation("search_offers")) {
+    code = [
+        impl.symbol("OfferSearch", file = "apps/web/app/[lang]/components/offer-search.tsx")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "show_offer") {
+    title = "Show one offer"
+    statement = "Draws who changes places and lists the time gained, the thanks and the deadline before the visitor asks."
+    description = "条件の詳細画面。入れ替わる2人と条件を見せる"
+    satisfies = [
+        ref.requirement("offer_shows_the_swap")
+    ]
+}
+impl.Bind(ref.component("screen").operation("show_offer")) {
+    code = [
+        impl.symbol("OfferDetail", file = "apps/web/app/[lang]/components/offer-detail.tsx")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "write_offer") {
+    title = "Write an offer"
+    statement = "Collects the place, the line, the terms and the signs from a person who can wait."
+    description = "条件を出す画面"
+    satisfies = [
+        ref.requirement("post_waiting_offer")
+    ]
+}
+impl.Bind(ref.component("screen").operation("write_offer")) {
+    code = [
+        impl.symbol("OfferForm", file = "apps/web/app/[lang]/components/offer-form.tsx")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "show_deal") {
+    title = "Show the deal"
+    statement = "Draws the meeting point, the signs and the buttons to confirm or cancel."
+    description = "マッチの画面。会う場所、目印、「会えた」と「取り消す」を出す"
+    satisfies = [
+        ref.requirement("match_shows_where_to_meet")
+        ref.requirement("thanks_move_after_meeting")
+    ]
+}
+impl.Bind(ref.component("screen").operation("show_deal")) {
+    code = [
+        impl.symbol("DealView", file = "apps/web/app/[lang]/components/deal.tsx")
+    ]
+}
+
+ael.Operation(ref.component("story"), "trade") {
+    title = "Trade places"
+    statement = "Turns one press in the market into an API call and returns the view to show next."
+    description = "探す、出す、頼む、会えた、取り消すを API の呼び出しに変える"
+    satisfies = [
+        ref.requirement("post_waiting_offer")
+        ref.requirement("find_offers_by_place")
+        ref.requirement("thanks_move_after_meeting")
+        ref.requirement("way_out")
+    ]
+}
+impl.Bind(ref.component("story").operation("trade")) {
+    code = [
+        impl.symbol("trade", file = "apps/web/lib/trade.ts")
     ]
 }

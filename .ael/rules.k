@@ -25,8 +25,8 @@ ael.Invariant("minutes_are_conserved") {
 ael.Invariant("one_accept_wins") {
     category = "consistency"
     title = "Only one accept wins"
-    statement = "PostgreSQL locks the line for each swap, so simultaneous accepts of one request move people once."
-    description = "同時に「いいよ」を押しても、入れ替わるのは1回だけ"
+    statement = "PostgreSQL locks the line for each swap, and the offer for each match, so simultaneous presses move people once."
+    description = "同時に「いいよ」や「お願いする」を押しても、成り立つのは1回だけ"
     rationale = "設計11 設計で見つけて塞いだ穴"
     scope = [ref.component("ledger")]
 }
@@ -34,8 +34,8 @@ ael.Invariant("one_accept_wins") {
 ael.Invariant("enough_minutes") {
     category = "safety"
     title = "A swap costs enough minutes"
-    statement = "A swap happens only when the collected minutes cover the distance and the yielder accepts their own place."
-    description = "分が足りないときや、他人の場所では入れ替われない。余った分は戻る"
+    statement = "A swap happens only when the collected minutes cover the distance, or the thanks the yielder set in an offer, and the yielder accepts for their own place."
+    description = "分（条件を選んだときは、出した人が決めたお礼）が足りないときや、他人の場所では入れ替われない。余った分は戻る"
     rationale = "設計11 設計で見つけて塞いだ穴"
     scope = [ref.component("ledger")]
 }
@@ -123,15 +123,21 @@ impl.Bind(ref.invariant("minutes_are_conserved")) {
         impl.symbol("test_giving_up_a_place_cancels_your_own_request")
         impl.symbol("test_random_moves_never_create_minutes")
         impl.symbol("test_two_people_swap_and_nobody_else_moves")
+        impl.symbol("test_thanks_move_after_both_confirm_they_met")
+        impl.symbol("test_cancelling_a_match_moves_nothing")
     ]
 }
 impl.Bind(ref.invariant("one_accept_wins")) {
-    verified_by = [impl.symbol("test_only_one_of_four_simultaneous_accepts_wins")]
+    verified_by = [
+        impl.symbol("test_only_one_of_four_simultaneous_accepts_wins")
+        impl.symbol("test_only_one_of_four_simultaneous_requests_matches")
+    ]
 }
 impl.Bind(ref.invariant("enough_minutes")) {
     verified_by = [
         impl.symbol("test_accepting_needs_enough_minutes_and_your_own_place")
         impl.symbol("test_changing_your_mind_returns_the_minutes")
+        impl.symbol("test_an_offer_shows_its_price_and_never_the_signs")
     ]
 }
 impl.Bind(ref.invariant("loan_limit")) {
@@ -141,7 +147,10 @@ impl.Bind(ref.invariant("oldest_first")) {
     verified_by = [impl.symbol("test_oldest_minutes_are_spent_first")]
 }
 impl.Bind(ref.invariant("simulated_minutes_apart")) {
-    verified_by = [impl.symbol("test_simulated_minutes_stay_in_simulated_lines")]
+    verified_by = [
+        impl.symbol("test_simulated_minutes_stay_in_simulated_lines")
+        impl.symbol("test_simulated_offers_use_only_simulated_minutes")
+    ]
 }
 impl.Bind(ref.invariant("only_waited_minutes_travel")) {
     verified_by = [impl.symbol("test_friends_send_only_minutes_they_waited_for")]
@@ -151,10 +160,15 @@ impl.Bind(ref.invariant("callers_act_as_themselves")) {
         impl.symbol("the_api_refuses_callers_who_are_not_signed_in")
         impl.symbol("test_solo_lines_belong_to_one_signed_in_person")
         impl.symbol("test_wallets_and_inner_functions_are_private")
+        impl.symbol("test_only_the_match_sees_the_signs")
     ]
 }
 impl.Bind(ref.invariant("others_stay_anonymous")) {
-    verified_by = [impl.symbol("test_first_solo_visit_borrows_from_the_future_self")]
+    verified_by = [
+        impl.symbol("test_first_solo_visit_borrows_from_the_future_self")
+        impl.symbol("test_an_offer_shows_its_price_and_never_the_signs")
+        impl.symbol("test_only_the_match_sees_the_signs")
+    ]
 }
 impl.Bind(ref.invariant("input_is_checked")) {
     verified_by = [impl.symbol("the_api_refuses_input_outside_the_contract")]

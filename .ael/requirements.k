@@ -96,6 +96,51 @@ ael.Requirement("phone_layout") {
     rationale = "設計09 列に並んで使う場面"
 }
 
+# マケプレ型。待てる人が条件を出し、急ぐ人が場所で探して選ぶ。
+# お礼は分だけ。お金のお礼は money_is_refused と「お金で順番を買えるようにしない」に反する
+
+ael.Requirement("post_waiting_offer") {
+    title = "Post a waiting offer"
+    statement = "A person who can wait posts the place, the line, how far ahead they can swap, the minutes they want as thanks and how long they stay in line."
+    description = "待てる人が、場所、どの列か、何分前と入れ替われるか、欲しいお礼の分、いつまで並ぶかを出す"
+    rationale = "依頼 2026-12-31 マケプレ型"
+}
+
+ael.Requirement("find_offers_by_place") {
+    title = "Find offers by place"
+    statement = "A person in a hurry types a station or facility name and sees the open offers there as cards, sorted by how much sooner they get in, and expired offers never appear."
+    description = "急ぐ人が駅名や施設名で探すと、そこで出ている条件がカードで並ぶ。早くなる順で、時間切れの条件は出ない"
+    rationale = "依頼 2026-12-31 マケプレ型"
+}
+
+ael.Requirement("filter_offers_by_kind") {
+    title = "Filter offers by kind"
+    statement = "The list narrows to station platforms, shop counters or facilities such as theme parks with one tap."
+    description = "駅のホーム、お店のレジ、テーマパークなどの施設で絞り込める"
+    rationale = "画面ラフ 2026-12-31 1. 探す"
+}
+
+ael.Requirement("offer_shows_the_swap") {
+    title = "An offer shows the swap"
+    statement = "Before asking, the person in a hurry sees that only the two of them change places, how much sooner they get in, the thanks and the deadline, while the reason for hurrying stays hidden."
+    description = "頼む前に、入れ替わるのは2人だけであること、早くなる分、お礼、期限が見える。急ぐ理由は相手に見せない"
+    rationale = "画面ラフ 2026-12-31 2. 条件の詳細"
+}
+
+ael.Requirement("match_shows_where_to_meet") {
+    title = "A match shows where to meet"
+    statement = "After a match both people see the meeting point and the signs the other chose to share, such as clothing and a passphrase, and never a name or user ID."
+    description = "マッチすると、会う場所と、相手が自分で選んだ目印（服装や合言葉）が見える。名前やIDは出さない"
+    rationale = "画面ラフ 2026-12-31 3. マッチ成立"
+}
+
+ael.Requirement("thanks_move_after_meeting") {
+    title = "Thanks move after meeting"
+    statement = "The thanks in minutes move only after both people confirm they met and swapped, and cancelling before that moves nothing."
+    description = "お礼の分は、2人が会えて入れ替わったと押してから動く。その前に取り消すと何も動かない"
+    rationale = "画面ラフ 2026-12-31 3. マッチ成立"
+}
+
 impl.Bind(ref.requirement("solo_visit")) {
     verified_by = [
         impl.symbol("future_self_lets_a_first_visitor_go_first")
@@ -136,6 +181,7 @@ impl.Bind(ref.requirement("honest_story")) {
     verified_by = [
         impl.symbol("the_screen_says_the_other_people_are_simulated")
         impl.symbol("future_self_lets_a_first_visitor_go_first")
+        impl.symbol("an_offer_shows_the_swap_before_asking")
     ]
 }
 
@@ -151,6 +197,7 @@ impl.Bind(ref.requirement("two_languages")) {
         impl.symbol("the_front_page_follows_the_browser_language")
         impl.symbol("the_language_picked_last_wins")
         impl.symbol("the_whole_story_works_in_japanese")
+        impl.symbol("the_market_fits_a_phone_in_both_languages")
     ]
 }
 
@@ -170,7 +217,10 @@ impl.Bind(ref.requirement("icon_and_covers")) {
 }
 
 impl.Bind(ref.requirement("phone_layout")) {
-    verified_by = [impl.symbol("neither_language_scrolls_sideways_on_a_phone")]
+    verified_by = [
+        impl.symbol("neither_language_scrolls_sideways_on_a_phone")
+        impl.symbol("the_market_fits_a_phone_in_both_languages")
+    ]
 }
 
 impl.Bind(ref.requirement("way_out")) {
@@ -178,5 +228,50 @@ impl.Bind(ref.requirement("way_out")) {
         impl.symbol("a_request_that_ended_elsewhere_offers_only_a_fresh_start")
         impl.symbol("starting_over_after_a_lost_answer_hides_the_old_minutes")
         impl.symbol("the_page_opens_offline_and_recovers")
+        impl.symbol("a_press_counts_while_the_screen_checks_for_news")
+    ]
+}
+
+impl.Bind(ref.requirement("post_waiting_offer")) {
+    verified_by = [
+        impl.symbol("a_person_who_can_wait_posts_an_offer")
+        impl.symbol("test_a_waiting_offer_keeps_its_terms")
+    ]
+}
+
+impl.Bind(ref.requirement("find_offers_by_place")) {
+    verified_by = [
+        impl.symbol("a_station_name_finds_open_offers_soonest_first")
+        impl.symbol("test_offers_are_found_by_place_soonest_first")
+    ]
+}
+
+impl.Bind(ref.requirement("filter_offers_by_kind")) {
+    verified_by = [
+        impl.symbol("one_tap_narrows_the_offers_by_kind")
+        impl.symbol("test_offers_are_narrowed_by_kind")
+    ]
+}
+
+impl.Bind(ref.requirement("offer_shows_the_swap")) {
+    verified_by = [
+        impl.symbol("an_offer_shows_the_swap_before_asking")
+        impl.symbol("test_an_offer_shows_its_price_and_never_the_signs")
+    ]
+}
+
+impl.Bind(ref.requirement("match_shows_where_to_meet")) {
+    verified_by = [
+        impl.symbol("two_people_meet_by_their_signs_and_then_the_thanks_move")
+        impl.symbol("test_only_the_match_sees_the_signs")
+    ]
+}
+
+impl.Bind(ref.requirement("thanks_move_after_meeting")) {
+    verified_by = [
+        impl.symbol("two_people_meet_by_their_signs_and_then_the_thanks_move")
+        impl.symbol("cancelling_a_match_returns_the_minutes")
+        impl.symbol("test_thanks_move_after_both_confirm_they_met")
+        impl.symbol("test_cancelling_a_match_moves_nothing")
     ]
 }

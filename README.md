@@ -8,7 +8,11 @@ A hackathon entry for AWS Builder Center "Amplify Your Ideas". Work in progress.
 
 Open the page alone and press "I’m in a hurry" (急いでいます). Your future self lends you 8 minutes and you swap places with someone who is not in a hurry. Give up your place on a calm day, leave a message, and the next time you hurry your past self is the one who steps aside.
 
-The other people in this line are simulated. The order and the minutes are real rows in PostgreSQL. Lines shared by two people are not built yet.
+The other people in this line are simulated. The order and the minutes are real rows in PostgreSQL.
+
+Two real people can swap from their own phones at `/ja/offers` and `/en/offers`. A person who can wait posts the place, the line, how far ahead they can swap, the minutes they want as thanks and how long they stay. A person in a hurry searches by station or place, narrows by kind, and picks a card. Both then see the meeting point and the signs the other chose, and the thanks move only after both press "We met". Thanks are minutes, never money. The app does not know who stands in the physical line, so it records the agreement and the minutes, not the positions.
+
+Opened alone, the search also shows six offers marked "Simulated" that only that visitor sees and that use a separate wallet. The places are a fixed list of 24 stations and venues in `migrations/20261231000001_offers.sql`. The distance to a place is worked out on the phone, and the location is never sent.
 
 The screens are in Japanese (`/ja`) and English (`/en`). `/` follows the language the visitor picked last, then the browser's, then English.
 
