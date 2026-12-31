@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=block">
+<style>
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+svg { display: block; }
+#cover { position: relative; width: 1920px; height: 1080px; background: #ffcf33; color: #201a33; font: 900 60px/1.25 "Zen Maru Gothic", sans-serif; }
+#cover h1 { position: absolute; left: 120px; top: 84px; font-size: 176px; line-height: 1.1; letter-spacing: -0.01em; }
+#cover p { position: absolute; left: 128px; top: 300px; font-size: 62px; line-height: 1.35; }
+#cover svg { position: absolute; left: 0; top: 0; }
+#say { position: absolute; left: 880px; top: 405px; padding: 20px 44px; border-radius: 44px; background: #1f4fd8; color: #fff; font-size: 52px; white-space: nowrap; }
+#say::before { content: ''; position: absolute; left: 24px; bottom: -44px; width: 70px; height: 52px; background: #1f4fd8; clip-path: polygon(20% 0, 100% 0, 0 100%); }
+</style>
+<body></body>
+<script>
+const SHORT = 'M-26 58Q-24 32 2 34 28 36 26 72 14 66 12 50-6 56-26 58Z';
+const BOB = 'M-25 54Q-20 34 2 34 27 36 27 66L27 96Q14 98 14 52-4 54-25 54Z';
+const person = ({ coat, skin, hair, ink = '#201a33', hairInk = '#33203a', shadow = true, floor = 180 }) => `
+${shadow ? '<ellipse cy="222" rx="34" ry="6" fill="#e0a800"/>' : ''}
+<path d="M-15 168V218M15 168V218" stroke="${ink}" stroke-width="15" stroke-linecap="round"/>
+<path d="M-32 ${floor}V122Q-32 90 0 90T32 122V${floor}Z" fill="${coat}"/><path d="M8 91Q32 96 32 122V${floor}H16Z" fill="#000" opacity=".13"/>
+<circle cy="62" r="25" fill="${skin}"/><path d="${hair}" fill="${hairInk}"/>
+<circle cx="-14" cy="64" r="2.6" fill="#201a33"/><circle cx="-1" cy="64" r="2.6" fill="#201a33"/>
+<path d="M-13 73Q-7 78-1 73" fill="none" stroke="#201a33" stroke-width="2.4" stroke-linecap="round"/>`;
+const me = { coat: '#d92b1f', skin: '#f3c9a5', hair: SHORT };
+const ghost = { coat: '#8fb0ff', skin: '#dbe6ff', hair: SHORT, ink: '#1f4fd8', hairInk: '#1f4fd8', shadow: false };
+const at = (x, y, scale, who) => `<g transform="translate(${x} ${y}) scale(${scale})">${person(who)}</g>`;
+
+// size は人の大きさ。maskable は端が切り取られるので小さくする
+const icon = (radius, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="c"><rect width="512" height="512" rx="${radius}"/></clipPath></defs><g clip-path="url(#c)"><rect width="512" height="512" fill="#ffcf33"/>${at(256 + 22 * size, 256 - 86 * size, size, { ...ghost, floor: 250 })}${at(256 - 21 * size, 256 - 72 * size, size, { ...me, shadow: false, floor: 250 })}</g></svg>`;
+
+const WORDS = {
+  en: { name: 'After You', line: 'The person ahead of me in line<br>was me, two weeks ago.', say: '“Go ahead.”' },
+  ja: { name: 'お先にどうぞ', line: '列の前に並んでいたのは、<br>2週間前のわたしでした。', say: '「先に行って」' },
+};
+const cover = ({ name, line, say }) => `<div id="cover"><h1>${name}</h1><p>${line}</p>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+<path d="M0 1010H1920" stroke="#201a33" stroke-width="10"/>
+<path d="M0 790H250V1010H0Z" fill="#fff"/><path d="M0 760H276V806H0Z" fill="#201a33"/>
+<path d="M70 690H150V762H70ZM150 706H172Q184 726 150 742" fill="#fff" stroke="#201a33" stroke-width="10"/>
+${at(420, 466, 2.45, { coat: '#fff', skin: '#e8b48c', hair: SHORT })}
+${at(760, 440, 2.45, ghost)}
+${at(1120, 466, 2.45, me)}
+${at(1440, 466, 2.45, { coat: '#8fd0c5', skin: '#f3c9a5', hair: BOB })}
+${at(1740, 466, 2.45, { coat: '#fff3d1', skin: '#a86f4b', hair: SHORT })}
+</svg><div id="say">${say}</div></div>`;
+window.art = { icon, cover: (lang) => cover(WORDS[lang]) };
+</script>

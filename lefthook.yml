@@ -1,0 +1,13 @@
+# コミットのたびに、足した分の形を整える。直した結果もそのコミットに入る
+pre-commit:
+  jobs:
+    - name: biome
+      glob: "*.{ts,tsx,js,cjs,mjs,json,jsonc,css,html,md}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+
+# push の前に、CI の app と同じチェックを流す
+pre-push:
+  jobs:
+    - name: check
+      run: pnpm check

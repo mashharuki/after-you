@@ -1,0 +1,15 @@
+node_modules
+.next
+.amplify
+next-env.d.ts
+.env*
+*.tsbuildinfo
+
+/amplify.local.json
+
+.secrets/
+.e2e
+.ael/.gen
+# next dev が書き出す
+apps/web/AGENTS.md
+.claude/settings.local.json

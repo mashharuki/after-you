@@ -1,1 +1,64 @@
-# after-you
+# After You
+
+Give up your place in line now, and your past self lets you go first later.
+
+A hackathon entry for AWS Builder Center "Amplify Your Ideas". Work in progress.
+
+## What works
+
+Open the page alone and press "I’m in a hurry" (急いでいます). Your future self lends you 8 minutes and you swap places with someone who is not in a hurry. Give up your place on a calm day, leave a message, and the next time you hurry your past self is the one who steps aside.
+
+The other people in this line are simulated. The order and the minutes are real rows in PostgreSQL. Lines shared by two people are not built yet.
+
+The screens are in Japanese (`/ja`) and English (`/en`). `/` follows the language the visitor picked last, then the browser's, then English.
+
+The app can be installed on a phone. Without a connection it still opens, but the line itself needs the server.
+
+## Layout
+
+- `amplify.jsonc`, `migrations/`: Amplify Gen 3 backend and the database rules
+- `apps/web`: Next.js screens and `/api/v1`
+- `apps/web/lib/copy`: every sentence on the screens, one file per language
+- `apps/web/public/sw.js`: what stays readable offline; it never stores `/api`
+- `art`: the drawing behind the icons and the 16:9 covers
+- `packages/contract`: zod schemas and the generated `openapi.json`
+- `packages/api-client`: generated client, do not edit
+- `tests/after_you_db.py`: checks swaps and minutes against a real PostgreSQL
+- `tests/screen`: plays the whole story on a phone-sized browser with [e2e](https://e2e.com/)
+- `tests/stand-in`: the backend those screen tests talk to. PostgreSQL and PostgREST are real; only the sign-in is faked
+- `.ael`: requirements and rules, bound to code and tests with [AEL](https://ael.sh/)
+- `.claude`: rules, hooks, plugins and skills for working on this repository with Claude Code
+- `docs/build-notes.md`: what surprised us, what it costs and what visitors said, written down as it happens (in Japanese)
+- `docs/traceability.md`: the table of requirements, code and tests (in Japanese), generated from `.ael`
+
+## Commands
+
+```sh
+brew install 0xff-ai/tap/ael   # AEL 0.3.0, used by `pnpm check` and `pnpm trace`
+pnpm install
+aws amplifygen3 local run   # backend, migrations and the web app (needs Docker)
+pnpm check   # generated files are current, AEL, Biome, types, Knip, jscpd
+pnpm test:db       # needs psycopg and TEST_PG, the connection string of an empty PostgreSQL
+pnpm test:screen   # needs psql, Docker, TEST_PG and `pnpm exec e2e-web install chromium`
+node art/render.cjs   # redraw icons and covers (needs Playwright)
+```
+
+After changing `.ael` or a test bound to it, run `ael pin` and `pnpm trace`, and commit both results. `ael check` fails on uncommitted changes to `.ael` on purpose. AEL checks that the bound code and tests exist and have not changed since the lock; it does not run them. The seven warnings it prints are the requirements that are not built yet.
+
+Develop on Node.js 26 or later. Amplify builds and runs the app on Node.js 24, so the types in `apps/web` stay on 24 and CI runs the screen tests on both.
+
+`.github/workflows/actions.lock` pins the commit of every GitHub Action. After changing a `uses:` line, run `gh actions-lock` (`gh extension install github/gh-actions-lock`) and commit the lockfile.
+
+`pnpm install` sets up the git hooks in `lefthook.yml`: a commit formats and lints the staged files, and a push runs `pnpm check`. Skip them once with `LEFTHOOK=0 git push`; CI still runs the same checks.
+
+TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2 (2026-12-30).
+
+Set `AMPLIFY_APP_URL` to the public address when building, so that shared links find the cover image.
+
+## Languages
+
+This README is in English for the competition judges. Code comments, commit messages and pull requests are in Japanese. The first commits, made before this rule, are in English.
+
+## License
+
+MIT

@@ -1,0 +1,329 @@
+import ael
+import ael.impl
+import ael.ref
+
+ael.Component("screen") {
+    title = "Screen"
+    statement = "Draws the line, the other self and the minutes, and leaves every decision to the server."
+    description = "画面。ボタンを押すと story に頼み、返ってきた場面だけを描く"
+    uses = [ael.Use(ref.component("story")) { purpose = "押されたボタンを次の場面に変える" }, ael.Use(ref.component("offline")) { purpose = "service worker を登録する" }]
+    forbids = [
+        ael.Forbid(ref.component("api")) { reason = "Server code and its credentials must reach the browser only as HTTP answers." }
+    ]
+}
+impl.Bind(ref.component("screen")) {
+    owns = [
+        impl.glob("apps/web/app/[[]lang[]]/**")
+        impl.glob("apps/web/next.config.ts")
+    ]
+}
+
+ael.Component("story") {
+    title = "Story"
+    statement = "Turns each press into the next scene and explains it with the numbers the server returned."
+    description = "場面の進み方、通信、日英の文章"
+    uses = [ael.Use(ref.component("contract")) { purpose = "契約から作った API の呼び出しを使う" }]
+    forbids = [
+        ael.Forbid(ref.component("api")) { reason = "Server code and its credentials must reach the browser only as HTTP answers." }
+    ]
+}
+impl.Bind(ref.component("story")) {
+    owns = [
+        impl.glob("apps/web/lib/story.ts")
+        impl.glob("apps/web/lib/perform.ts")
+        impl.glob("apps/web/lib/tell.ts")
+        impl.glob("apps/web/lib/guest.ts")
+        impl.glob("apps/web/lib/lang.ts")
+        impl.glob("apps/web/lib/copy/**")
+    ]
+}
+
+ael.Component("offline") {
+    title = "Offline shell"
+    statement = "Keeps pages and files on the phone, so the installed app opens without a connection."
+    description = "service worker。ページと画像だけを保存する"
+    satisfies = [ref.requirement("installable")]
+    preserves = [ref.invariant("answers_are_not_stored")]
+}
+impl.Bind(ref.component("offline")) {
+    owns = [impl.glob("apps/web/lib/offline.ts"), impl.glob("apps/web/public/sw.js")]
+    code = [
+        impl.file("apps/web/public/sw.js", purpose = "保存するものと、しないものを決める")
+        impl.file("apps/web/lib/offline.ts", purpose = "service worker の登録")
+    ]
+}
+
+ael.Component("contract") {
+    title = "Contract"
+    statement = "Defines every request and answer once with zod, and generates the OpenAPI file from it."
+    description = "API の入出力の決まり"
+}
+impl.Bind(ref.component("contract")) {
+    owns = [impl.glob("packages/contract/src/**")]
+    code = [impl.file("packages/contract/src/index.ts", purpose = "入力と返事の形")]
+}
+
+ael.Component("api") {
+    title = "API"
+    statement = "Checks each request and calls one database function with the caller's own token."
+    description = "5つの入口。判断はせず、確かめて DB に渡す"
+    uses = [
+        ael.Use(ref.component("contract")) { purpose = "入力を確かめる" }
+        ael.Use(ref.component("ledger")) { purpose = "DB の関数を呼ぶ" }
+    ]
+    preserves = [ref.invariant("callers_act_as_themselves"), ref.invariant("input_is_checked")]
+}
+impl.Bind(ref.component("api")) {
+    owns = [impl.glob("apps/web/app/api/**"), impl.glob("apps/web/lib/backend.ts")]
+    code = [impl.file("apps/web/lib/backend.ts", purpose = "本人の確認、入力の確認、DB の呼び出し")]
+}
+
+ael.Component("ledger") {
+    title = "Ledger"
+    statement = "Decides swaps, loans, gifts and refunds inside PostgreSQL, one transaction for each decision."
+    description = "列と分の帳簿。順番と分を変えられるのはここだけ"
+}
+impl.Bind(ref.component("ledger")) {
+    code = [
+        impl.file("migrations/20261230000001_after_you.sql", purpose = "列、分、入れ替わりの規則")
+        impl.file("migrations/20261230000002_solo_demo.sql", purpose = "1人で試す模擬の列")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "start_demo") {
+    title = "Start a private line"
+    statement = "Creates a line of simulated customers that belongs to the signed-in visitor alone."
+    description = "その人専用の模擬の列を作る"
+    satisfies = [
+        ref.requirement("solo_visit")
+    ]
+    preserves = [
+        ref.invariant("others_stay_anonymous")
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("start_demo")) {
+    code = [impl.file("migrations/20261230000002_solo_demo.sql", purpose = "public.start_demo")]
+}
+
+ael.Operation(ref.component("ledger"), "open_ask") {
+    title = "Ask for a place"
+    statement = "Reserves the oldest minutes, borrows up to the limit and finds the person who can give up a place."
+    description = "分を古い順に押さえ、足りなければ借りて、相手を選ぶ"
+    satisfies = [
+        ref.requirement("future_self_lends")
+        ref.requirement("past_self_appears")
+    ]
+    preserves = [
+        ref.invariant("oldest_first")
+        ref.invariant("loan_limit")
+        ref.invariant("simulated_minutes_apart")
+        ref.invariant("minutes_are_conserved")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("open_ask")) {
+    code = [impl.file("migrations/20261230000001_after_you.sql", purpose = "public.open_ask")]
+}
+
+ael.Operation(ref.component("ledger"), "swap") {
+    title = "Swap two places"
+    statement = "Locks the line, exchanges two places and pays the minutes in one transaction."
+    description = "列に鍵をかけ、2人の場所と分を同時に動かす"
+    preserves = [
+        ref.invariant("bystanders_stay")
+        ref.invariant("minutes_are_conserved")
+        ref.invariant("one_accept_wins")
+        ref.invariant("enough_minutes")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("swap")) {
+    code = [impl.file("migrations/20261230000001_after_you.sql", purpose = "public.accept_ask / private.swap")]
+}
+
+ael.Operation(ref.component("ledger"), "accept_by_demo") {
+    title = "Simulated customer accepts"
+    statement = "Lets a simulated customer accept a request inside the visitor's own simulated line."
+    description = "模擬の客が「いいよ」と答える"
+    satisfies = [
+        ref.requirement("solo_visit")
+    ]
+    preserves = [
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("accept_by_demo")) {
+    code = [impl.file("migrations/20261230000002_solo_demo.sql", purpose = "public.accept_by_demo")]
+}
+
+ael.Operation(ref.component("ledger"), "yield_in_demo") {
+    title = "Give up a place"
+    statement = "Lets the visitor give a place to a simulated customer, repay the loan and leave a message."
+    description = "ゆずって、先に借りを返し、残りを一言と貯める"
+    satisfies = [
+        ref.requirement("yield_pays_back")
+    ]
+    preserves = [
+        ref.invariant("minutes_are_conserved")
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("yield_in_demo")) {
+    code = [impl.file("migrations/20261230000002_solo_demo.sql", purpose = "public.yield_in_demo")]
+}
+
+ael.Operation(ref.component("ledger"), "close_ask") {
+    title = "Cancel a request"
+    statement = "Returns every reserved minute to the wallet it came from and closes the request."
+    description = "押さえた分を元の財布に戻す"
+    satisfies = [
+        ref.requirement("change_of_mind")
+    ]
+    preserves = [
+        ref.invariant("minutes_are_conserved")
+        ref.invariant("enough_minutes")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("close_ask")) {
+    code = [impl.file("migrations/20261230000001_after_you.sql", purpose = "public.close_ask / private.give_back")]
+}
+
+ael.Operation(ref.component("ledger"), "gift_minutes") {
+    title = "Send minutes"
+    statement = "Moves minutes that the giver earned by waiting to another person's request."
+    description = "待って貯めた分だけを友だちの頼みに送る"
+    preserves = [
+        ref.invariant("only_waited_minutes_travel")
+        ref.invariant("minutes_are_conserved")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("gift_minutes")) {
+    code = [impl.file("migrations/20261230000001_after_you.sql", purpose = "public.gift_minutes")]
+}
+
+ael.Operation(ref.component("screen"), "show_scene") {
+    title = "Show the scene"
+    statement = "Draws the current scene with its buttons and answers the pay button without calling the server."
+    description = "場面とボタンを描き、支払いはその場で断る"
+    satisfies = [
+        ref.requirement("no_sign_up_form")
+        ref.requirement("money_is_refused")
+        ref.requirement("honest_story")
+        ref.requirement("phone_layout")
+    ]
+}
+impl.Bind(ref.component("screen").operation("show_scene")) {
+    code = [
+        impl.symbol("Demo", file = "apps/web/app/[lang]/components/demo.tsx")
+        impl.file("apps/web/app/[lang]/css/demo.module.css", purpose = "狭い画面に収める見た目")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "show_queue") {
+    title = "Show the line"
+    statement = "Draws everyone in the line and highlights only the people who swapped."
+    description = "列を描き、動いた人だけを目立たせる"
+    satisfies = [
+        ref.requirement("honest_story")
+        ref.requirement("phone_layout")
+    ]
+}
+impl.Bind(ref.component("screen").operation("show_queue")) {
+    code = [
+        impl.symbol("Queue", file = "apps/web/app/[lang]/components/queue.tsx")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "choose_language") {
+    title = "Choose the language"
+    statement = "Sends the front page to the language picked last, or to the one the browser prefers."
+    description = "言語を切り替え、/ を開いた人をその言語のページへ送る"
+    satisfies = [
+        ref.requirement("two_languages")
+    ]
+}
+impl.Bind(ref.component("screen").operation("choose_language")) {
+    code = [
+        impl.symbol("Header", file = "apps/web/app/[lang]/components/header.tsx")
+        impl.file("apps/web/next.config.ts", purpose = "言語の振り分け")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "describe_app") {
+    title = "Describe the app"
+    statement = "Publishes a manifest with the icon and a cover image for each language."
+    description = "アプリの名前、アイコン、カバー画像を知らせる"
+    satisfies = [
+        ref.requirement("installable")
+        ref.requirement("icon_and_covers")
+    ]
+}
+impl.Bind(ref.component("screen").operation("describe_app")) {
+    code = [
+        impl.file("apps/web/app/[lang]/manifest.webmanifest/route.ts", purpose = "言語ごとの manifest")
+        impl.file("apps/web/app/[lang]/layout.tsx", purpose = "カバー画像とアイコンの指定")
+        impl.file("art/art.html", purpose = "アイコンとカバー画像の原画")
+    ]
+}
+
+ael.Operation(ref.component("story"), "play") {
+    title = "Play the next scene"
+    statement = "Turns one press into API calls and returns either the next scene or a note about what failed."
+    description = "押されたボタンを API の呼び出しに変え、次の場面を返す"
+    satisfies = [
+        ref.requirement("solo_visit")
+        ref.requirement("future_self_lends")
+        ref.requirement("yield_pays_back")
+        ref.requirement("past_self_appears")
+        ref.requirement("change_of_mind")
+        ref.requirement("way_out")
+        ref.requirement("installable")
+    ]
+}
+impl.Bind(ref.component("story").operation("play")) {
+    code = [
+        impl.symbol("perform", file = "apps/web/lib/perform.ts")
+    ]
+}
+
+ael.Operation(ref.component("story"), "explain") {
+    title = "Explain the scene"
+    statement = "Writes the headline and the explanation from the numbers the server returned."
+    description = "サーバーの返した数字から見出しと説明を作る"
+    satisfies = [
+        ref.requirement("honest_story")
+        ref.requirement("past_self_appears")
+    ]
+}
+impl.Bind(ref.component("story").operation("explain")) {
+    code = [
+        impl.symbol("tell", file = "apps/web/lib/tell.ts")
+    ]
+}
+
+ael.Operation(ref.component("story"), "join_as_guest") {
+    title = "Join as a guest"
+    statement = "Creates a throwaway account at the first press and keeps its token for later calls."
+    description = "最初に押したときに使い捨ての宛先で登録する"
+    satisfies = [
+        ref.requirement("no_sign_up_form")
+    ]
+}
+impl.Bind(ref.component("story").operation("join_as_guest")) {
+    code = [
+        impl.symbol("guestToken", file = "apps/web/lib/guest.ts")
+    ]
+}
+
+ael.Operation(ref.component("story"), "speak") {
+    title = "Speak two languages"
+    statement = "Holds every sentence in Japanese and English under one shared type."
+    description = "画面の文章を日本語と英語でそろえて持つ"
+    satisfies = [
+        ref.requirement("two_languages")
+    ]
+}
+impl.Bind(ref.component("story").operation("speak")) {
+    code = [
+        impl.symbol("COPIES", file = "apps/web/lib/copy/index.ts")
+    ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "after-you",
+  "deploy": {
+    "install": "pnpm install --frozen-lockfile",
+    "build": "pnpm --filter web build:amplify",
+    "output_directory": "apps/web/.amplify"
+  },
+  "backend": { "auth": { "appName": "After You", "emailAndPassword": { "enabled": true } } },
+  "env": { "preview": {}, "production": {} }
+}

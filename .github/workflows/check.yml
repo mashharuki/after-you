@@ -1,0 +1,82 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      # npm の版は取り下げられたので、公式の配布物を版とハッシュで固定して入れる
+      - name: Install AEL
+        env:
+          AEL_URL: https://github.com/0xff-ai/ael/releases/download/v0.3.0/ael-x86_64-unknown-linux-gnu.tar.gz
+          AEL_SHA256: 77fb50379f891f3ae3923cd16dbd9d64b5da8dfcbc3b19fc58583ac9240c4b4c
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/ael.tar.gz" "$AEL_URL"
+          echo "$AEL_SHA256  $RUNNER_TEMP/ael.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/ael"
+          tar -xzf "$RUNNER_TEMP/ael.tar.gz" -C "$RUNNER_TEMP/ael"
+          echo "$RUNNER_TEMP/ael" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm --filter web build:amplify
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: pip install "psycopg[binary]"
+      - run: python3 tests/after_you_db.py migrations/*.sql
+        env:
+          TEST_PG: host=localhost user=postgres password=test
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: github/gh-actions-lock@verify/v0.5.1
+  screen:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [26, 24] # Amplify はビルドもサーバーも Node.js 24 で動かす
+    services:
+      postgres:
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec e2e-web install chromium --with-deps
+      - run: pnpm test:screen
+        env:
+          TEST_PG: host=localhost user=postgres password=test
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: e2e-node${{ matrix.node }}
+          path: .e2e
+          include-hidden-files: true
