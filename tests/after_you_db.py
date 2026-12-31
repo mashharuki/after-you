@@ -153,6 +153,98 @@ def test_random_moves_never_create_minutes():
             bad += total() != 0
     ok(f"でたらめ操作で{done}回の入れ替え、違反0", (done > 0, bad), (True, 0))
 
+POST, FIND, TAKE = "select post_offer(%s,%s,%s,%s,%s,%s,%s,%s,%s)", "select find_offers(%s,%s)", "select ask_offer(%s,%s,%s)"
+MET, CANCEL, DEAL = "select confirm_meeting(%s)", "select cancel_offer(%s)", "select my_deal()"
+def post(user, spot="kyoto", kind="platform", line="3号車の列", sooner=10, thanks=8, stay=30):
+    """条件を出す。目印はいつも、列の先頭、赤い上着、ペンギン"""
+    d = call(user, POST, (spot, kind, line, sooner, thanks, stay, "line_front", "red_top", "penguin"))
+    return d["offer"]["offerId"] if isinstance(d, dict) else d
+def found(user, query="", kind=None): return call(user, FIND, (query, kind))["offers"]
+def real(offers): return [x for x in offers if not x["simulated"]]
+def match(asker, offer): return call(asker, TAKE, (offer, "blue_top", "melon"))
+def clear(): db.execute("update offers set status='closed' where status='open' and user_id is not null")
+
+def test_a_waiting_offer_keeps_its_terms():
+    d = call("wait1", POST, ("kyoto", "platform", "3号車の列", 10, 8, 30, "line_front", "red_top", "penguin")); o = d["offer"]
+    ok("出した条件がそのまま残る", (d["role"], d["status"], o["spot"]["ja"], o["kind"], o["line"], o["minutesSooner"], o["thanks"], o["simulated"]), ("yielder", "waiting", "京都駅", "platform", "3号車の列", 10, 8, False))
+    ok("30分後に終わる", db.execute("select round(extract(epoch from until - created_at) / 60)::int from offers where id=%s", (o["offerId"],)).fetchone()[0], 30)
+    ok("同時に2つは出せない", post("wait1"), "ERR DEAL_IN_PROGRESS")
+    ok("サインインなしでは出せない", post(""), "ERR SIGN_IN_REQUIRED")
+    ok("お金や連絡先は列の説明に書けない", [post(f"bad{i}", line=x)[:34] for i, x in enumerate(("500円で譲ります", "$5 please", "me@example.com", "https://x.example", "09012345678"))], ["ERR new row for relation \"offers\" "] * 5)
+    ok("取り下げると見えなくなる", (call("wait1", CANCEL, (o["offerId"],))["status"], real(found("seek1", "京都"))), ("cancelled", []))
+
+def test_offers_are_found_by_place_soonest_first():
+    clear(); a, b, c = post("p1", sooner=5), post("p2", sooner=20), post("p3", sooner=12); post("p4", spot="hakata")
+    for q in ("京都", " 京都 駅 ", "KYOTO", "きょうと", "ＫＹＯＴＯ"): ok(f"「{q}」で、早くなる順に並ぶ", [x["offerId"] for x in real(found("seek2", q))], [b, c, a])
+    ok("記号は文字として探す", found("seek2", "%"), [])
+    ok("自分の条件は出ない", [x["offerId"] for x in real(found("p2", "京都"))], [c, a])
+    db.execute("update offers set until = now() - interval '1 second' where id=%s", (b,))
+    ok("時間切れは出ない", [x["offerId"] for x in real(found("seek2", "京都"))], [c, a])
+    ok("時間切れには頼めない", match("seek2", b), "ERR OFFER_GONE")
+    ok("時間切れのあとは、また出せる", (call("p2", DEAL)["status"], post("p2")[:3] != "ERR"), ("expired", True))
+
+def test_offers_are_narrowed_by_kind():
+    clear(); ids_ = {k: post(f"k-{k}", kind=k) for k in ("platform", "counter", "facility")}
+    ok("種類ごとに1件", {k: [x["offerId"] for x in real(found("seek3", "京都", k))] for k in ids_}, {k: [v] for k, v in ids_.items()})
+    ok("絞らなければ全部", len(real(found("seek3", "京都"))), 3)
+    ok("模擬の条件も絞れる", {x["kind"] for x in found("seek3", "", "facility")}, {"facility"})
+
+def test_an_offer_shows_its_price_and_never_the_signs():
+    clear(); earn("seek4", 2); post("p5", thanks=8); o = real(found("seek4", "京都"))[0]
+    ok("足りない分は未来の自分から借りると先に分かる", o["pay"], {"saved": 4, "borrowed": 4})
+    ok("頼む前は、名前もIDも目印も見えない", sorted(o), ["kind", "line", "minutesSooner", "offerId", "pay", "simulated", "spot", "thanks", "until"])
+    db.execute("insert into future_loans values ('deep','real',20)"); ok("借りる枠が無ければ頼めない", (real(found("deep", "京都"))[0]["pay"], match("deep", o["offerId"])), (None, "ERR NOT_ENOUGH_MINUTES"))
+    db.execute("delete from future_loans where owner_id='deep'"); ok("断られた条件は残る", len(real(found("seek4", "京都"))), 1)
+    ok("急ぐ理由を置く場所が無い", db.execute("select count(*) from information_schema.columns where table_schema='public' and column_name ~ 'reason|why|note'").fetchone()[0], 0)
+
+def test_only_the_match_sees_the_signs():
+    clear(); o = post("host"); m = match("guest", o); h = call("host", DEAL)
+    ok("頼んだ人に、会う場所と相手の目印が見える", (m["role"], m["status"], m["match"]["meet"], m["match"]["partner"]), ("hurrier", "matched", "line_front", {"wear": "red_top", "word": "penguin"}))
+    ok("出した人に、頼んだ人の目印が見える", (h["role"], h["match"]["partner"], h["match"]["mine"]), ("yielder", {"wear": "blue_top", "word": "melon"}, {"wear": "red_top", "word": "penguin"}))
+    ok("名前も利用者IDも返さない", [u in str(m) + str(h) for u in ("host", "guest")], [False, False])
+    ok("ほかの人には見えず、選べない", (call("nosy", DEAL), real(found("nosy", "京都")), match("nosy", o)), (None, [], "ERR OFFER_GONE"))
+    ok("ほかの人は進めも取り消しもできない", (call("nosy", MET, (m["match"]["matchId"],)), call("nosy", CANCEL, (o,))), ("ERR ASK_CLOSED", "ERR ASK_CLOSED"))
+    ok("表は直接読めない", [call("nosy", f"select count(*) from {t}")[:21] for t in ("offers", "matches", "asks")], ["ERR permission denied"] * 3)
+    ok("自分の条件には頼めない", match("host2", post("host2")), "ERR DEAL_IN_PROGRESS")
+    ok("取り消すと、目印はもう見えない", (call("guest", CANCEL, (o,))["match"], call("host", DEAL)["match"]), (None, None))
+
+def test_thanks_move_after_both_confirm_they_met():
+    clear(); earn("payer", 3); before = total(); o = post("taker", thanks=8); m = match("payer", o)["match"]["matchId"]
+    ok("マッチしただけでは、相手に届かない", (left("taker"), owed("payer")), (0, 2))
+    a = call("payer", MET, (m,)); ok("1人が押しても、まだ動かない", (a["status"], a["match"]["met"], left("taker")), ("matched", {"me": True, "partner": False}, 0))
+    call("payer", MET, (m,)); ok("同じ人が2度押しても動かない", left("taker"), 0)
+    b = call("taker", MET, (m,)); ok("2人とも押すと届く", (b["status"], b["wallet"], call("payer", DEAL)["status"], left("payer"), owed("payer")), ("done", {"saved": 8, "owed": 0}, "done", 0, 2))
+    ok("終わったあとは取り消せず、2度は届かない", (call("payer", CANCEL, (o,)), call("taker", MET, (m,)), left("taker")), ("ERR ASK_CLOSED", "ERR ASK_CLOSED", 8))
+    o = post("payer", thanks=5); call("payer", MET, (match("taker", o)["match"]["matchId"],)); call("taker", MET, (call("taker", DEAL)["match"]["matchId"],))
+    ok("お礼も、まず未来の自分に返す", (owed("payer"), left("payer"), left("taker")), (0, 3, 3)); ok("分の合計は変わらない", total(), before)
+
+def test_cancelling_a_match_moves_nothing():
+    clear(); earn("shy", 2); was = (left("shy"), owed("shy"), total()); o = post("calm1", thanks=8)
+    m = match("shy", o)["match"]["matchId"]; call("calm1", MET, (m,)); call("shy", CANCEL, (o,))
+    ok("頼んだ人が取り消すと、分も借りも元どおり", (left("shy"), owed("shy"), total()), was)
+    ok("条件はまた選べる", (call("calm1", DEAL)["status"], [x["offerId"] for x in real(found("shy", "京都"))]), ("waiting", [o]))
+    ok("前の相手との「会えた」は、次の相手に使えない", (match("next", o)["match"]["met"], call("calm1", MET, (m,))), ({"me": False, "partner": False}, "ERR ASK_CLOSED"))
+    call("calm1", CANCEL, (o,)); ok("出した人が取り消すと、条件も消える", (call("next", DEAL)["status"], owed("next"), left("calm1"), real(found("shy", "京都"))), ("cancelled", 0, 0, []))
+    a = match("shy", post("calm2")); k = db.execute("select id from asks where id=%s", (a["match"]["matchId"],)).fetchone()[0]
+    ok("列の頼みの取り消しでは、マッチを壊せない", (call("shy", CLOSE, (k,)), call("shy", DEAL)["status"]), ("ERR ASK_CLOSED", "matched"))
+
+def test_simulated_offers_use_only_simulated_minutes():
+    clear(); earn("tryout", 5); l = found("tryout"); ok("1人で開いても、模擬と分かる条件がある", ({x["simulated"] for x in l}, len(l) >= 3), ({True}, True))
+    o = l[0]; ok("本物の分では払えない", o["pay"]["saved"], 0)
+    ok("模擬の条件は、本人にしか見えず選べない", (o["offerId"] in [x["offerId"] for x in found("nosy")], match("nosy", o["offerId"])), (False, "ERR OFFER_GONE"))
+    d = call("tryout", MET, (match("tryout", o["offerId"])["match"]["matchId"],))
+    ok("模擬の相手は一緒に押し、本物の分は減らない", (d["status"], left("tryout"), owed("tryout"), owed("tryout", "demo")), ("done", 10, 0, o["thanks"]))
+    ok("何度探しても、模擬の条件は増えない", len(found("tryout")), len(l)); ok("分の合計は変わらない", total(), 0)
+
+def test_only_one_of_four_simultaneous_requests_matches():
+    bad = []
+    for _ in range(10):
+        clear(); o = post(f"h{random.random()}"); us = [f"q{random.random()}" for _ in range(4)]; res = []
+        ts = [threading.Thread(target=lambda u=u: res.append(match(u, o))) for u in us]
+        [t.start() for t in ts]; [t.join() for t in ts]
+        if sum(isinstance(r, dict) for r in res) != 1 or sum(owed(u) for u in us) != 8: bad.append(res)
+    ok("4人が同時に頼んでも、マッチは1人だけ（10回）", bad, []); ok("分の合計は変わらない", total(), 0)
+
 for name, test in list(globals().items()):
     if name.startswith("test_"): print(name); test()
 print("失敗", sum(fails), "/", len(fails)); sys.exit(any(fails))

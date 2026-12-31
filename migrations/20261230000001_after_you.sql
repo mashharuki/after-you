@@ -44,7 +44,7 @@ create table public.future_loans (    -- 未来の自分からの前借り
 
 create table public.asks (            -- 「譲ってくれ」
   id uuid primary key default gen_random_uuid(),
-  place_id uuid not null references public.places on delete cascade,
+  place_id uuid references public.places on delete cascade,  -- null は、条件を選んで頼んだもの（matches）
   user_id text not null,
   needed int not null check (needed between 1 and 60),
   share_token uuid not null unique default gen_random_uuid(),
@@ -123,9 +123,42 @@ begin
   end loop;
 end $$;
 
+-- 未来の自分から、上限の20分まで借りて頼みに付ける。借りられた分数を返す
+create function private.lend(p_ask uuid, p_owner text, p_realm text, p_want int)
+returns int language plpgsql set search_path = '' as $$
+declare owed int; b int; lot uuid;
+begin
+  if p_want <= 0 then return 0; end if;
+  insert into public.future_loans values (p_owner, p_realm, 0) on conflict do nothing;
+  select outstanding into owed from public.future_loans where owner_id = p_owner and realm = p_realm for update;
+  b := least(p_want, 20 - owed);
+  if b <= 0 then return 0; end if;
+  update public.future_loans set outstanding = outstanding + b where owner_id = p_owner and realm = p_realm;
+  insert into public.minute_lots (owner_id, realm, source, minutes, minutes_left)
+    values (p_owner, p_realm, 'future', b, 0) returning id into lot;
+  insert into public.contributions (ask_id, lot_id, giver_id, kind, minutes) values (p_ask, lot, p_owner, 'future_self', b);
+  return b;
+end $$;
+
+-- ゆずった人に払う。まず未来の自分に返し、残りを束として貯める
+create function private.earn(p_owner text, p_realm text, p_minutes int, p_message text default null)
+returns void language plpgsql set search_path = '' as $$
+declare owed int; pay int := 0;
+begin
+  if p_owner is not null then
+    select outstanding into owed from public.future_loans where owner_id = p_owner and realm = p_realm for update;
+    pay := least(coalesce(owed, 0), p_minutes);
+    update public.future_loans set outstanding = outstanding - pay where owner_id = p_owner and realm = p_realm;
+  end if;
+  if p_minutes > pay then
+    insert into public.minute_lots (owner_id, realm, source, minutes, minutes_left, message_key)
+      values (p_owner, p_realm, 'yielded', p_minutes - pay, p_minutes - pay, p_message);
+  end if;
+end $$;
+
 create function public.open_ask(p_place uuid, p_needed int, p_borrow boolean default false)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare me text := (select auth.uid()); r text; v_queue uuid; a uuid; got int; owed int; b int; lot uuid;
+declare me text := (select auth.uid()); r text; v_queue uuid; a uuid; got int;
 begin
   select q.realm, q.id into r, v_queue from public.places p join public.queues q on q.id = p.queue_id
     where p.id = p_place and p.user_id = me and p.status = 'waiting';
@@ -133,17 +166,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended(me || r, 0));
   insert into public.asks (place_id, user_id, needed) values (p_place, me, p_needed) returning id into a;
   got := private.take(a, me, r, 'past_self', 'yielded', p_needed);
-  if p_borrow and got < p_needed then
-    insert into public.future_loans values (me, r, 0) on conflict do nothing;
-    select outstanding into owed from public.future_loans where owner_id = me and realm = r for update;
-    b := least(p_needed - got, 20 - owed);
-    if b > 0 then
-      update public.future_loans set outstanding = outstanding + b where owner_id = me and realm = r;
-      insert into public.minute_lots (owner_id, realm, source, minutes, minutes_left)
-        values (me, r, 'future', b, 0) returning id into lot;
-      insert into public.contributions (ask_id, lot_id, giver_id, kind, minutes) values (a, lot, me, 'future_self', b);
-    end if;
-  end if;
+  if p_borrow then perform private.lend(a, me, r, p_needed - got); end if;
   return a;
 end $$;
 
@@ -172,7 +195,7 @@ end $$;
 -- 入れ替え。列ごとに1件ずつ順に処理し、途中で失敗したら全部なかったことにする
 create function private.swap(p_ask uuid, p_yielder uuid, p_message text default null)
 returns int language plpgsql set search_path = '' as $$
-declare a public.asks; x public.places; y public.places; q public.queues; cost int; have int; pay int; owed int; own uuid;
+declare a public.asks; x public.places; y public.places; q public.queues; cost int; have int; own uuid;
 begin
   select k.* into q from public.queues k join public.places p on p.queue_id = k.id join public.asks s on s.place_id = p.id
     where s.id = p_ask for update of k;
@@ -193,17 +216,7 @@ begin
   if have < cost then raise exception 'NOT_ENOUGH_MINUTES'; end if;
   perform private.give_back(a.id, have - cost);
   update public.places set slot = case id when x.id then y.slot else x.slot end where id in (x.id, y.id);
-  -- ゆずった人は、まず未来の自分に返し、残りを束として貯める
-  pay := 0;
-  if y.user_id is not null then
-    select outstanding into owed from public.future_loans where owner_id = y.user_id and realm = q.realm for update;
-    pay := least(coalesce(owed, 0), cost);
-    update public.future_loans set outstanding = outstanding - pay where owner_id = y.user_id and realm = q.realm;
-  end if;
-  if cost > pay then
-    insert into public.minute_lots (owner_id, realm, source, minutes, minutes_left, message_key)
-      values (y.user_id, q.realm, 'yielded', cost - pay, cost - pay, p_message);
-  end if;
+  perform private.earn(y.user_id, q.realm, cost, p_message);
   insert into public.swaps (ask_id, asker_place_id, yielder_place_id, minutes) values (a.id, x.id, y.id, cost);
   update public.asks set status = 'done' where id = a.id;
   update public.places set can_yield = false where id = y.id;
@@ -222,7 +235,8 @@ end $$;
 create function public.close_ask(p_ask uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  perform 1 from public.asks where id = p_ask and user_id = (select auth.uid()) and status = 'open' for update;
+  perform 1 from public.asks where id = p_ask and user_id = (select auth.uid()) and status = 'open'
+    and place_id is not null for update;  -- マッチの取り消しは cancel_offer だけが行う
   if not found then raise exception 'ASK_CLOSED'; end if;
   perform private.give_back(p_ask, 1000);
   update public.asks set status = 'closed' where id = p_ask;

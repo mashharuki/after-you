@@ -1,5 +1,12 @@
 -- 1人で試す模擬の列。模擬の客は user_id が null で、本人が進めたときだけ動く
 
+create function private.wallet(p_owner text, p_realm text)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'saved', (select coalesce(sum(minutes_left), 0) from public.minute_lots where owner_id = p_owner and realm = p_realm),
+    'owed', coalesce((select outstanding from public.future_loans where owner_id = p_owner and realm = p_realm), 0))
+$$;
+
 -- 画面に見せてよい列の形。名前も利用者IDも含めない
 create function private.line(p_queue uuid, p_me text)
 returns jsonb language sql stable set search_path = '' as $$
@@ -8,9 +15,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'minutesPerPerson', q.minutes_per_person,
     'people', (select jsonb_agg(jsonb_build_object('placeId', p.id, 'me', p.user_id is not distinct from p_me) order by p.slot)
       from public.places p where p.queue_id = q.id and p.status = 'waiting'),
-    'wallet', jsonb_build_object(
-      'saved', (select coalesce(sum(minutes_left), 0) from public.minute_lots where owner_id = p_me and realm = q.realm),
-      'owed', coalesce((select outstanding from public.future_loans where owner_id = p_me and realm = q.realm), 0)))
+    'wallet', private.wallet(p_me, q.realm))
   from public.queues q where q.id = p_queue
 $$;
 
