@@ -1,6 +1,7 @@
 import type { FoundOffer, OfferKind } from '@after-you/api-client';
 import { useState } from 'react';
 import { distanceTo, type Here, isLive, type Market } from '@/lib/market';
+import { usdc } from '@/lib/story';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
 import { clock, Press, type Tools } from './press';
@@ -25,7 +26,7 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
       key={label}
       type="button"
       aria-pressed={offers !== null && search.kind === kind}
-      onClick={() => busy || run({ do: 'search', query, kind })}
+      onClick={() => busy || run({ do: 'search', query, kind, free: search.free })}
     >
       {label}
     </button>
@@ -44,7 +45,7 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
         className={css.search}
         onSubmit={(event) => {
           event.preventDefault();
-          run({ do: 'search', query, kind: search.kind });
+          run({ ...search, do: 'search', query });
         }}
       >
         <label className={css.field}>
@@ -65,6 +66,13 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
         {chip('platform', kinds.platform)}
         {chip('counter', kinds.counter)}
         {chip('facility', kinds.facility)}
+        <button
+          type="button"
+          aria-pressed={search.free}
+          onClick={() => busy || run({ do: 'search', query, kind: search.kind, free: !search.free })}
+        >
+          {words.free}
+        </button>
       </fieldset>
       <p aria-live="polite">{offers === null ? words.hint : offers.length ? words.count(offers.length) : words.none}</p>
       {offers !== null && offers.length > 0 && (
@@ -82,7 +90,7 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
                   </span>
                   <strong>{words.sooner(offer.minutesSooner)}</strong>
                   <span className={css.facts}>
-                    <span>{words.thanks(offer.thanks)}</span>
+                    <span>{offer.thanks > 0 ? words.thanks(usdc(offer.thanks)) : words.noThanks}</span>
                     <span>{until(clock(offer.until, lang))}</span>
                     {here && here !== 'unknown' && <span>{words.away(distanceTo(offer, here))}</span>}
                   </span>

@@ -1,5 +1,7 @@
 import type { FoundOffer } from '@after-you/api-client';
 import type { Copy } from '@/lib/copy';
+import { giversOf, usdc } from '@/lib/story';
+import { saidBy } from '@/lib/tell';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
 import { Press, SignFields, signsOf, type Tools } from './press';
@@ -31,10 +33,65 @@ function SwapPicture({ copy }: { copy: Copy }) {
   );
 }
 
+/** 頼む前に、いつの自分がいくら払うかと、その日に残した一言を見せる */
+function Payers({ copy, pay }: { copy: Copy; pay: FoundOffer['pay'] }) {
+  const { detail } = copy.market;
+  const givers = giversOf(
+    pay.helpers.filter((helper) => helper.kind === 'past_self'),
+    new Date(),
+  );
+  const trial = pay.helpers.find((helper) => helper.kind === 'trial');
+  const spoken = givers.find(({ message }) => message);
+  const said = spoken && saidBy(spoken, copy);
+  return (
+    <div className={`${base.bubble} ${css.payers}`}>
+      <p>
+        {givers.map((giver) => (
+          <span key={JSON.stringify(giver.when)}>{detail.paidBy(giver)}</span>
+        ))}
+        {trial && <span>{detail.paidByTrial(trial.amount)}</span>}
+        {pay.helpers.length === 0 && <span>{detail.free}</span>}
+        {said && (
+          <small>
+            {said.quote} {said.from}
+          </small>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** 足りないときに、買い足す代わりにできること */
+function Short({ tools, offer }: { tools: Tools; offer: FoundOffer }) {
+  const { copy, lang, run } = tools;
+  const { short } = copy.market;
+  return (
+    <>
+      <h3 className={css.short}>{short.title(usdc(offer.pay.missing))}</h3>
+      <p>{offer.simulated ? short.simulated : short.sub}</p>
+      <div className={base.actions}>
+        <Press
+          tools={tools}
+          label={short.free}
+          act={() => run({ do: 'search', query: '', kind: null, free: true })}
+          main
+        />
+        {!offer.simulated && <Press tools={tools} label={copy.market.search.post} act={() => run({ do: 'prepare' })} />}
+      </div>
+      {offer.simulated && (
+        <a className={base.link} href={`/${lang}`}>
+          {short.story}
+        </a>
+      )}
+    </>
+  );
+}
+
 export function OfferDetail({ tools, offer, gone }: { tools: Tools; offer: FoundOffer; gone: boolean }) {
   const { copy, run } = tools;
   const { detail } = copy.market;
   const { pay } = offer;
+  const short = pay.missing > 0;
   return (
     <>
       <h2 className={base.title}>{detail.title(offer.minutesSooner)}</h2>
@@ -42,12 +99,12 @@ export function OfferDetail({ tools, offer, gone }: { tools: Tools; offer: Found
       <SwapPicture copy={copy} />
       <small>{detail.example}</small>
       <Terms tools={tools} offer={offer} />
+      {short ? <Short tools={tools} offer={offer} /> : <Payers copy={copy} pay={pay} />}
       <ul className={css.promises}>
-        {pay && <li>{pay.borrowed > 0 ? detail.paidByLoan(pay.borrowed) : detail.paidBySaved}</li>}
-        <li>{pay ? detail.paidAfter : copy.notes.NOT_ENOUGH_MINUTES}</li>
+        {!short && offer.thanks > 0 && <li>{detail.paidAfter}</li>}
         <li>{detail.noReason}</li>
       </ul>
-      {pay && !gone && (
+      {!short && !gone && (
         <form
           onSubmit={(event) => {
             event.preventDefault();

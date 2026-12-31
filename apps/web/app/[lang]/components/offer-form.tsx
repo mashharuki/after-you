@@ -1,9 +1,46 @@
 import type { Spots } from '@after-you/api-client';
+import { useState } from 'react';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
 import { Pick, Press, picked, SignFields, signsOf, type Tools } from './press';
 
 const STAYS = [15, 30, 60, 90, 120];
+const PRICES = ['0', '0.10', '0.50', '1.00'];
+
+function Price({ tools: { copy } }: { tools: Tools }) {
+  const { form: words } = copy.market;
+  const [price, setPrice] = useState('');
+  return (
+    <div>
+      <label className={css.field}>
+        {words.thanks}
+        <input
+          name="thanks"
+          type="number"
+          inputMode="decimal"
+          required
+          min={0}
+          max={5}
+          step={0.1}
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+        />
+      </label>
+      <div className={css.chips}>
+        {PRICES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={price !== '' && Number(price) === Number(value)}
+            onClick={() => setPrice(value)}
+          >
+            {value === '0' ? words.free : value}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function OfferForm({ tools, spots }: { tools: Tools; spots: Spots }) {
   const { copy, lang, run } = tools;
@@ -19,7 +56,7 @@ export function OfferForm({ tools, spots }: { tools: Tools; spots: Spots }) {
         kind: picked(form, 'kind', kinds),
         line: String(form.get('line')),
         minutesSooner: Number(form.get('sooner')),
-        thanks: Number(form.get('thanks')),
+        thanks: Math.round(Number(form.get('thanks')) * 10) * 100_000,
         stayMinutes: Number(form.get('stay')),
         meet: picked(form, 'meet', meets),
         signs: signsOf(form, copy),
@@ -47,10 +84,7 @@ export function OfferForm({ tools, spots }: { tools: Tools; spots: Spots }) {
           {words.sooner}
           <input name="sooner" type="number" inputMode="numeric" required min={1} max={60} />
         </label>
-        <label className={css.field}>
-          {words.thanks}
-          <input name="thanks" type="number" inputMode="numeric" required min={1} max={20} />
-        </label>
+        <Price tools={tools} />
         <Pick name="stay" label={words.stay} options={stays} copy={copy} />
         <Pick name="meet" label={words.meet} options={meets} copy={copy} />
       </div>

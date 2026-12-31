@@ -1,4 +1,5 @@
-import type { Deal, Match, Signs } from '@after-you/api-client';
+import type { Deal, Match, MessageKey, Signs } from '@after-you/api-client';
+import { usdc } from '@/lib/story';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
 import { Press, type Tools } from './press';
@@ -39,16 +40,44 @@ function MatchCard({ tools: { copy }, match, simulated }: { tools: Tools; match:
 
 function Wallet({ tools: { copy }, wallet }: { tools: Tools; wallet: Deal['wallet'] }) {
   return (
-    <dl className={`${base.numbers} ${css.pair}`}>
+    <dl className={base.numbers}>
       <div>
         <dt>{copy.numbers.saved}</dt>
-        <dd>{copy.minutes(wallet.saved)}</dd>
+        <dd>{usdc(wallet.saved)}</dd>
       </div>
       <div>
-        <dt>{copy.numbers.owed}</dt>
-        <dd>{copy.minutes(wallet.owed)}</dd>
+        <dt>{copy.numbers.trial}</dt>
+        <dd>{usdc(wallet.trial)}</dd>
       </div>
     </dl>
+  );
+}
+
+/** ゆずってお礼が届いた人だけが、いつかの自分に一言を残せる */
+function Word({ tools, deal: { message, offer } }: { tools: Tools; deal: Deal }) {
+  const { copy, run } = tools;
+  const { word } = copy.market.deal;
+  if (message)
+    return (
+      <p>
+        {copy.quotes[message]} {word.kept}
+      </p>
+    );
+  const say = (key: MessageKey) => (
+    <Press
+      tools={tools}
+      label={copy.quotes[key]}
+      act={() => run({ do: 'say', offerId: offer.offerId, message: key })}
+    />
+  );
+  return (
+    <>
+      <p>{word.ask}</p>
+      <div className={base.actions}>
+        {say('coffee')}
+        {say('cheer')}
+      </div>
+    </>
   );
 }
 
@@ -65,6 +94,7 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
       {match && <MatchCard tools={tools} match={match} simulated={offer.simulated} />}
       <Terms tools={tools} offer={offer} />
       {status === 'done' && <Wallet tools={tools} wallet={wallet} />}
+      {status === 'done' && role === 'yielder' && offer.thanks > 0 && <Word tools={tools} deal={deal} />}
       {live && (
         <div className={base.actions}>
           {match && !match.met.me && (

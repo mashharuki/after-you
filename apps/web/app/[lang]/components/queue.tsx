@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Copy } from '@/lib/copy';
-import { mySlot, queuesOf, type Scene, waitOf } from '@/lib/story';
+import { mySlot, queuesOf, type Scene, usdc } from '@/lib/story';
 import css from '../css/demo.module.css';
 
 const SHORT = 'M-26 58Q-24 32 2 34 28 36 26 72 14 66 12 50-6 56-26 58Z';
@@ -83,7 +83,7 @@ export function Queue({ scene, copy }: { scene: Scene; copy: Copy }) {
     me ? [] : [{ placeId, first, slot: after.people.findIndex((person) => person.placeId === placeId) }],
   );
   const yielderId = 'yielderId' in scene ? scene.yielderId : null;
-  const askedForHelp = scene.phase === 'calm' || scene.phase === 'yielded';
+  const askedForHelp = scene.phase === 'welcome' || scene.phase === 'yielded';
 
   return (
     <svg
@@ -107,9 +107,7 @@ export function Queue({ scene, copy }: { scene: Scene; copy: Copy }) {
             (scene.phase === 'searching' && first === 1 && 'turns')
           }
           label={
-            (scene.phase === 'arrived' &&
-              placeId === yielderId &&
-              `+${copy.minutes(waitOf(before) - waitOf(after))}`) ||
+            (scene.phase === 'arrived' && placeId === yielderId && `+${usdc(scene.thanks)}`) ||
             (askedForHelp && first === last && copy.hurried)
           }
         />

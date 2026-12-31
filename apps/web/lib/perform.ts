@@ -1,6 +1,6 @@
 import { acceptAsk, closeAsk, openAsk, startDemo, yieldPlace } from '@after-you/api-client';
 import { canRetry, explain } from './client';
-import { type Command, giversOf, type Scene, type StoryEvent, TRAIN_LEAVES_IN } from './story';
+import { type Command, giversOf, type Scene, type StoryEvent } from './story';
 
 const lookAround = () =>
   new Promise((done) => setTimeout(done, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1_300));
@@ -8,14 +8,21 @@ const lookAround = () =>
 async function meet(): Promise<Scene> {
   const { data: line } = await startDemo({ body: { scene: 'hurry' }, throwOnError: true });
   const { data: ask } = await openAsk({
-    body: { queueId: line.queueId, needed: TRAIN_LEAVES_IN, borrow: true },
+    body: { queueId: line.queueId },
     throwOnError: true,
   });
   const [first, ...rest] = giversOf(ask.helpers, new Date());
   if (first && ask.yielderPlaceId)
-    return { phase: 'met', line, askId: ask.askId, yielderId: ask.yielderPlaceId, givers: [first, ...rest] };
+    return {
+      phase: 'met',
+      line,
+      askId: ask.askId,
+      yielderId: ask.yielderPlaceId,
+      thanks: ask.thanks,
+      givers: [first, ...rest],
+    };
   await closeAsk({ path: { id: ask.askId }, throwOnError: true });
-  return { phase: 'limit', line };
+  return { phase: 'short', line, missing: ask.missing };
 }
 
 async function next(command: Command): Promise<Scene> {
@@ -25,19 +32,16 @@ async function next(command: Command): Promise<Scene> {
       return scene;
     }
     case 'accept': {
-      const { line: before, askId, yielderId, givers } = command.met;
+      const { line: before, askId, yielderId, thanks, givers } = command.met;
       const { data: after } = await acceptAsk({ path: { id: askId }, throwOnError: true });
-      return { phase: 'arrived', before, after, yielderId, givers };
+      return { phase: 'arrived', before, after, yielderId, thanks, givers };
     }
     case 'wait':
       await closeAsk({ path: { id: command.met.askId }, throwOnError: true });
-      return { phase: 'welcome', wallet: command.met.line.wallet };
-    case 'calm': {
-      const { data: line } = await startDemo({ body: { scene: 'calm' }, throwOnError: true });
-      return { phase: 'calm', line };
-    }
+      return { phase: 'busyDay', wallet: command.met.line.wallet };
     case 'yield': {
-      const { line: before, message } = command;
+      const { message } = command;
+      const { data: before } = await startDemo({ body: { scene: 'calm' }, throwOnError: true });
       const { data: after } = await yieldPlace({ path: { id: before.queueId }, body: { message }, throwOnError: true });
       return { phase: 'yielded', before, after, message };
     }

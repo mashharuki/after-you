@@ -1,12 +1,10 @@
-import { type Giver, TRAIN_LEAVES_IN, type When } from '../story';
+import { type Giver, PREVIEW_THANKS, TRAIN_LEAVES_IN, usdc, type When } from '../story';
 import type { Copy } from './ja';
 
 const ago = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'} ago`;
 
 function self(when: When) {
   switch (when.unit) {
-    case 'future':
-      return 'future you';
     case 'now':
       return 'you, just now';
     case 'today':
@@ -21,35 +19,36 @@ function self(when: When) {
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const each = (givers: Giver[]) => givers.map(({ when, minutes }) => `${minutes} min from ${self(when)}`).join('; ');
+const each = (givers: Giver[]) => givers.map(({ when, amount }) => `${usdc(amount)} from ${self(when)}`).join('; ');
 const unmoved = (between: number) =>
   between > 0 ? ` The ${between === 1 ? 'person' : `${between} people`} in between wait no longer than before.` : '';
 
 export const en: Copy = {
   title: 'After You',
-  description: 'When you are in a hurry, your past or future self turns up in line and lets you go first.',
+  description: 'Let someone go first today. On a day you are in a hurry, your past self pays the thanks for you.',
   name: 'After You',
   minutes: (n) => `${n} min`,
-  numbers: { wait: 'Your wait', saved: 'Time saved up', owed: 'Time you owe' },
+  numbers: { wait: 'Your wait', saved: 'Saved by yielding', trial: 'Trial left' },
+  pretend: 'All USDC here is for trial. It is not real money and has no value.',
   me: 'You',
   hurried: 'In a hurry',
   footer:
-    'The other people in this line are simulated. The order and the minutes are really recorded in a database. We never ask for your name or email.',
+    'The other people in this line are simulated. The order and the USDC numbers are really recorded in a database. We never ask for your name or email.',
   picture: (people, slot) => `${people} people in line at a café. You are number ${slot} from the front.`,
   actions: {
+    giveWay: (quote) => `After you. ${quote}`,
+    busyDay: 'On to a busy day',
     hurry: 'I’m in a hurry',
-    pay: 'Pay to skip ahead',
+    topUp: 'Top up USDC',
     accept: 'Thanks, I’ll go ahead',
     wait: 'I’ll wait after all',
-    calm: 'Now let someone else go first',
     restart: 'Start over',
-    hurryAgain: 'Back to a busy day',
     retry: 'Try again',
   },
   quotes: { coffee: '“I got to enjoy my coffee.”', cheer: '“You can do this, me.”' },
   notes: {
     OFFLINE: 'Could not connect. Check your connection, or wait a moment and try again.',
-    NOT_FOR_SALE: 'Time is not for sale. Even $10,000 won’t buy a minute. Only people who waited have any.',
+    NOT_FOR_SALE: 'You can’t top up USDC. Only people who let someone go first can save it.',
     BAD_REQUEST: 'Something in that request was not right.',
     SIGN_IN_REQUIRED: 'Your connection expired. Please try again.',
     NOT_IN_LINE: 'You are no longer in this line.',
@@ -60,59 +59,48 @@ export const en: Copy = {
     NOBODY_CAN_YIELD: 'Nobody can swap with you right now.',
     OFFER_GONE: 'This offer is gone. Its time ran out, or someone else chose it first.',
     DEAL_IN_PROGRESS: 'You already have a swap in progress. Finish that one first.',
-    NOT_ENOUGH_MINUTES: 'That is more than the 20 minutes you can borrow. Let someone go first and you can ask again.',
+    NOT_ENOUGH_USDC: 'You don’t have enough USDC for the thanks. Let someone go first to save some.',
     UNAVAILABLE: 'Could not connect. Wait a moment and try again.',
   },
   self,
   welcome: {
-    title: `Your train leaves in ${TRAIN_LEAVES_IN} minutes. Five people are ahead of you.`,
+    title: 'No hurry today. The last person in line is.',
+    sub: `Swap places and the thanks are ${usdc(PREVIEW_THANKS)}. Pick a word to leave for a later you, and let them go first.`,
+  },
+  yielded: {
+    title: (saved) => `You left ${usdc(saved)} for a later you.`,
+    sub: (was, now, between) => `Your wait went from ${was} to ${now} minutes.${unmoved(between)}`,
+    kept: 'You will hear this on a day when you are in a hurry',
+  },
+  busyDay: {
+    title: `Another day. Your train leaves in ${TRAIN_LEAVES_IN} minutes. Five people are ahead of you.`,
     sub: 'It is hard to ask a stranger, “Could I go first?”',
   },
   searching: { title: 'Someone turned around.', sub: 'Looking for someone who can let you go first.' },
   met: {
     title: (who) => `The person ahead of you was ${self(who)}.`,
-    sub: (givers) => `You are offered ${each(givers)}.`,
+    sub: (givers) => `The thanks are paid: ${each(givers)}.`,
   },
   arrived: {
     title: (was, now) =>
       `${now < TRAIN_LEAVES_IN ? 'You’ll make it.' : 'You moved up.'} Your wait went from ${was} to ${now} minutes.`,
-    sub: (slot, paid, between) =>
-      `Number ${slot} in line, who was not in a hurry, swapped with you today. That took ${each(paid)}.${unmoved(between)}`,
+    sub: (slot, givers, between) =>
+      `Number ${slot} in line, who was not in a hurry, swapped with you today and got ${each(givers)}.${unmoved(between)}`,
   },
-  limit: {
-    title: 'You can borrow up to 20 minutes.',
-    sub: (owed) => `You already owe future you ${owed} minutes. Let someone go first and you can ask again.`,
-  },
-  calm: {
-    title: 'Another day. No hurry this time.',
-    sub: (asked) =>
-      `The last person in line needs ${asked} minutes. If you let them go first, leave a word for yourself.`,
-  },
-  yielded: {
-    title: (repaid, saved) =>
-      repaid === 0
-        ? `${saved} minutes are on their way to future you.`
-        : saved === 0
-          ? `You paid future you back ${repaid} minutes.`
-          : `You paid back ${repaid} minutes and saved up ${saved}.`,
-    sub: (was, now, between) => `Your wait went from ${was} to ${now} minutes.${unmoved(between)}`,
-    kept: 'You will hear this on a day when you are in a hurry',
-    notKept: 'It all went to paying back your loan, so no message was kept',
-  },
-  loan: {
-    quote: '“Go ahead. Pay me back by letting someone else go first.”',
-    from: 'A loan from a you that you have not met yet',
+  short: {
+    title: (missing) => `You are ${usdc(missing)} short.`,
+    sub: 'Let someone go first to save some. Start again from a day without a hurry.',
   },
   gift: {
     withMessage: (who) => `${capital(self(who))}: the message you left when you gave up your place`,
-    silent: (who) => `${capital(self(who))}: minutes you saved by giving up your place`,
+    silent: (who) => `${capital(self(who))}: USDC you saved by giving up your place`,
   },
   market: {
     open: 'Find someone who can wait, by station or place',
     pageTitle: 'Find someone who can wait | After You',
     story: 'See the After You story you can try alone',
     footer:
-      'Offers marked “Simulated” are prepared by the app for you to try, not posted by real people. All other offers come from people using the app. Thanks are paid in minutes, never in money. We never ask for your name or email.',
+      'Offers marked “Simulated” are prepared by the app for you to try, not posted by real people. All other offers come from people using the app. Thanks are paid in trial USDC, never in real money. We never ask for your name or email.',
     simulated: 'Simulated',
     kinds: { platform: 'Platforms', counter: 'Shops', facility: 'Facilities' },
     meets: {
@@ -140,7 +128,7 @@ export const en: Copy = {
     choose: 'Choose one',
     back: 'Back to search',
     until: (time) => `Until ${time}`,
-    terms: { sooner: 'Time gained', thanks: 'Thanks', until: 'Deadline' },
+    terms: { sooner: 'Time gained', thanks: 'Thanks', free: 'None', until: 'Deadline' },
     search: {
       title: 'Find someone who can wait.',
       sub: 'People who can say “after you” have posted their terms.',
@@ -153,7 +141,9 @@ export const en: Copy = {
       count: (n) => `${n} ${n === 1 ? 'offer' : 'offers'}, most time gained first`,
       none: 'No open offers here right now. Try another place or kind.',
       sooner: (n) => `${n} min sooner`,
-      thanks: (n) => `Thanks: ${n} min`,
+      thanks: (amount) => `Thanks: ${amount}`,
+      noThanks: 'No thanks needed',
+      free: 'Free only',
       near: 'Show distance from here',
       nearNote: 'Your location stays on this device and is never sent.',
       nearFailed: 'Could not find your location.',
@@ -169,11 +159,20 @@ export const en: Copy = {
       partner: 'Them',
       between: 'These 3 stay',
       example: 'The number of people in the picture is an example.',
-      paidBySaved: 'The thanks come from minutes you saved.',
-      paidByLoan: (n) => `Future you lends ${n} min of the thanks.`,
+      paidBy: ({ when, amount }) => `${capital(self(when))}: pays ${usdc(amount)}.`,
+      paidByTrial: (amount) => `The trial USDC from the app pays ${usdc(amount)}.`,
+      free: 'They ask for nothing in return.',
       paidAfter: 'The thanks move only after you both press “We met”.',
       noReason: 'We never ask why you are in a hurry, and they will not know.',
       ask: 'Ask on these terms',
+    },
+    short: {
+      title: (missing) => `You are ${missing} short.`,
+      sub: 'You can’t top up USDC. Choose an offer that asks for nothing, or save some by letting someone go first when you can wait.',
+      simulated:
+        'You can’t top up USDC. Choose an offer that asks for nothing, or save some by letting someone go first in the story you can try alone.',
+      free: 'See offers that ask for nothing',
+      story: 'Try the story and give up a place',
     },
     signs: {
       title: 'How they can spot you',
@@ -190,7 +189,8 @@ export const en: Copy = {
       lineExample: 'e.g. Platform 2, car 3',
       lineNote: 'Up to 40 characters. No money and no contact details.',
       sooner: 'How far ahead they can swap (1–60 min)',
-      thanks: 'Thanks you want (1–20 min)',
+      thanks: 'Thanks you want (0–5.00 USDC, in steps of 0.10)',
+      free: 'None',
       stay: 'How long you stay in line',
       stayFor: (n) => `${n} minutes from now`,
       meet: 'Where to meet',
@@ -199,15 +199,18 @@ export const en: Copy = {
     deal: {
       waiting: { title: 'Your offer is up.', sub: 'Waiting for someone in a hurry to choose it.' },
       matched: { title: 'It’s a match.', sub: 'Go to the meeting point and look for the signs.' },
-      expired: { title: 'Time ran out.', sub: 'Nobody chose this offer. No minutes moved.' },
-      cancelled: { title: 'This swap is off.', sub: 'No minutes moved.' },
+      expired: { title: 'Time ran out.', sub: 'Nobody chose this offer. No USDC moved.' },
+      cancelled: { title: 'This swap is off.', sub: 'No USDC moved.' },
       done: {
         title: 'You swapped places.',
-        sub: (role, n) =>
-          role === 'hurrier'
-            ? `You gave ${n} minutes as thanks.`
-            : `You received ${n} minutes as thanks. Any loan was paid back first.`,
+        sub: (role, thanks) =>
+          thanks === 0
+            ? 'It was a free “after you”.'
+            : role === 'hurrier'
+              ? `You gave ${usdc(thanks)} as thanks.`
+              : `You received ${usdc(thanks)} as thanks.`,
       },
+      word: { ask: 'Leave a word for yourself on a busy day.', kept: 'That is waiting for a later you.' },
       meet: 'Meeting point',
       partner: 'Look for',
       mine: 'What they see about you',

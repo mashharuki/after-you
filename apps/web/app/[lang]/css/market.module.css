@@ -143,8 +143,19 @@
 .terms dd {
   font-size: 19px;
 }
-.terms + .pair {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.payers {
+  min-height: 0;
+}
+.payers span {
+  display: block;
+}
+.view .short {
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 900;
+}
+.short + p {
+  margin-bottom: 14px;
 }
 .promises {
   margin-bottom: 14px;

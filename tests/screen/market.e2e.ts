@@ -31,7 +31,7 @@ async function someoneElse(app: App) {
         kind: 'platform',
         line: 'Car 3',
         minutesSooner: 10,
-        thanks: 8,
+        thanks: 500_000,
         stayMinutes: 30,
         meet: 'line_front',
         signs: SIGNS,
@@ -66,21 +66,26 @@ async function askWithSigns(screen: Screen) {
   await press(screen, 'Ask on these terms');
 }
 
-test('a person who can wait posts an offer', async ({ app, screen }) => {
+async function postOffer(app: App, screen: Screen, place: string, chooseThanks: () => Promise<void>) {
   await app.open('/en/offers');
   await press(screen, 'I can wait: post an offer');
-  await screen.getByLabel('Place').selectOption('Sapporo Station');
+  await screen.getByLabel('Place').selectOption(place);
   await screen.getByLabel('Kind of line').selectOption('Platforms');
   await screen.getByLabel(/^Which line/).fill('Platform 2, car 3');
   await screen.getByLabel(/^How far ahead/).fill('12');
-  await screen.getByLabel(/^Thanks you want/).fill('7');
+  await chooseThanks();
   await screen.getByLabel('How long you stay in line').selectOption('30 minutes from now');
   await screen.getByLabel('Where to meet').selectOption('Entrance');
   await screen.getByLabel('Clothing or item').selectOption('Hat');
   await screen.getByLabel('Passphrase').selectOption('Melon (メロン)');
   await press(screen, 'Post this offer');
   await heading(screen, 'Your offer is up.');
+}
+
+test('a person who can wait posts an offer', async ({ app, screen }) => {
+  await postOffer(app, screen, 'Sapporo Station', () => screen.getByLabel(/^Thanks you want/).fill('0.70'));
   await expect(screen.getByText(/Platform 2, car 3/)).toBeVisible();
+  await expect(screen.getByText('0.70 USDC')).toBeVisible();
   await (await someoneElse(app)).takeAt('Sapporo');
   await press(screen, 'Check for news');
   await heading(screen, 'It’s a match.');
@@ -91,7 +96,7 @@ test('a station name finds open offers soonest first', async ({ app, screen, bro
   await (await someoneElse(app)).offer({ spot: 'sendai', minutesSooner: 5 });
   await (await someoneElse(app)).offer({ spot: 'sendai', minutesSooner: 25 });
   await search(app, screen, 'sendai');
-  await expect(cards(browser)).toHaveText([/25 min sooner.*Thanks: 8 min.*Until/s, /5 min sooner/]);
+  await expect(cards(browser)).toHaveText([/25 min sooner.*Thanks: 0\.50 USDC.*Until/s, /5 min sooner/]);
   await browser.evaluate(() => {
     navigator.geolocation.getCurrentPosition = (found) =>
       found({ coords: { latitude: 38.26, longitude: 140.87 } } as GeolocationPosition);
@@ -113,18 +118,69 @@ test('one tap narrows the offers by kind', async ({ app, screen, browser }) => {
 });
 
 test('an offer shows the swap before asking', async ({ app, screen, browser }) => {
-  await search(app, screen, 'Ueno Zoo');
+  await search(app, screen, 'Skytree');
   await expect(cards(browser)).toHaveText([/Simulated/]);
   await cards(browser).tap();
-  await heading(screen, 'You get in 20 minutes sooner.');
+  await heading(screen, 'You get in 15 minutes sooner.');
   await expect(
     screen.getByRole('img', /^A line of people\. Only you and the other person change places/),
   ).toBeVisible();
-  await expect(browser.locator('dd')).toHaveText(['20 min', '15 min', /\d:\d\d/]);
-  await expect(screen.getByText('Future you lends 15 min of the thanks.')).toBeVisible();
+  await expect(browser.locator('dd')).toHaveText(['15 min', '1.00 USDC', /\d:\d\d/]);
+  await expect(screen.getByText('The trial USDC from the app pays 1.00 USDC.')).toBeVisible();
   await expect(screen.getByText(/^We never ask why you are in a hurry/)).toBeVisible();
   await app.back();
   await heading(screen, 'Find someone who can wait.');
+});
+
+test('a yielder can ask for nothing', async ({ app, screen, browser }) => {
+  await (await someoneElse(app)).offer({ spot: 'yokohama', thanks: 0 });
+  await (await someoneElse(app)).offer({ spot: 'yokohama', minutesSooner: 30 });
+  await search(app, screen, 'Yokohama');
+  await expect(cards(browser)).toHaveCount(2);
+  await press(screen, 'Free only');
+  await expect(cards(browser)).toHaveText([/No thanks needed/]);
+  await cards(browser).tap();
+  await expect(screen.getByText('They ask for nothing in return.')).toBeVisible();
+  await app.open('/en/offers');
+  await press(screen, 'I can wait: post an offer');
+  await press(screen, 'None');
+  await expect(screen.getByLabel(/^Thanks you want/)).toHaveValue('0');
+});
+
+test('past self pays in the market with the message left behind', async ({ app, screen, browser }) => {
+  await app.open('/en');
+  await press(screen, 'After you. “You can do this, me.”');
+  await heading(screen, 'You left 0.50 USDC for a later you.');
+  await search(app, screen, 'Ueno Zoo');
+  await cards(browser).tap();
+  await expect(screen.getByText('You, just now: pays 0.50 USDC.')).toBeVisible();
+  await expect(screen.getByText('The trial USDC from the app pays 1.00 USDC.')).toBeVisible();
+  await expect(screen.getByText(/“You can do this, me\.”/)).toBeVisible();
+});
+
+test('a short wallet leads to free offers and to yielding', async ({ app, screen, browser }) => {
+  await search(app, screen, 'Ueno Zoo');
+  await cards(browser).tap();
+  await heading(screen, 'You are 0.50 USDC short.');
+  await expect(screen.getByRole('button', 'Ask on these terms')).toHaveCount(0);
+  await expect(screen.getByRole('link', 'Try the story and give up a place')).toBeVisible();
+  await press(screen, 'See offers that ask for nothing');
+  await heading(screen, 'Find someone who can wait.');
+  await expect(screen.getByRole('button', 'Free only')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards(browser).first()).toHaveText(/No thanks needed/);
+});
+
+test('a yielder leaves a word after the thanks arrive', async ({ app, screen, browser }) => {
+  await postOffer(app, screen, 'Nagoya Station', () => press(screen, '0.50'));
+  const other = await someoneElse(app);
+  await other.takeAt('Nagoya');
+  await other.met();
+  await press(screen, 'Check for news');
+  await press(screen, 'We met and swapped');
+  await expect(screen.getByText('You received 0.50 USDC as thanks.')).toBeVisible();
+  await press(screen, '“I got to enjoy my coffee.”');
+  await expect(screen.getByText(/That is waiting for a later you\.$/)).toBeVisible();
+  await expect(browser.locator('dd')).toHaveText(['12 min', '0.50 USDC', /\d:\d\d/, '0.50 USDC', '1.00 USDC']);
 });
 
 test('two people meet by their signs and then the thanks move', async ({ app, screen, browser }) => {
@@ -139,19 +195,19 @@ test('two people meet by their signs and then the thanks move', async ({ app, sc
     /Yellow bag.*Lighthouse/s,
     /Red top.*Penguin/s,
     '10 min',
-    '8 min',
+    '0.50 USDC',
     /\d:\d\d/,
   ]);
   await press(screen, 'We met and swapped');
   await expect(screen.getByText('You pressed it. Waiting for the other person.')).toBeVisible();
-  expect(await other.deal()).toMatchObject({ status: 'matched', wallet: { saved: 0, owed: 0 } });
-  expect(await other.met()).toMatchObject({ status: 'done', wallet: { saved: 8, owed: 0 } });
+  expect(await other.deal()).toMatchObject({ status: 'matched', wallet: { saved: 0, trial: 1_000_000 } });
+  expect(await other.met()).toMatchObject({ status: 'done', wallet: { saved: 500_000, trial: 1_000_000 } });
   await press(screen, 'Check for news');
   await heading(screen, 'You swapped places.');
-  await expect(browser.locator('dd')).toHaveText(['10 min', '8 min', /\d:\d\d/, '0 min', '8 min']);
+  await expect(browser.locator('dd')).toHaveText(['10 min', '0.50 USDC', /\d:\d\d/, '0.00 USDC', '0.50 USDC']);
 });
 
-test('cancelling a match returns the minutes', async ({ app, screen, browser }) => {
+test('cancelling a match returns the USDC', async ({ app, screen, browser }) => {
   await search(app, screen, 'Skytree');
   await cards(browser).tap();
   await askWithSigns(screen);
@@ -162,7 +218,7 @@ test('cancelling a match returns the minutes', async ({ app, screen, browser }) 
   await heading(screen, 'This swap is off.');
   await press(screen, 'Back to search');
   await screen.getByRole('button', /Skytree/).tap();
-  await expect(screen.getByText('Future you lends 12 min of the thanks.')).toBeVisible();
+  await expect(screen.getByText('The trial USDC from the app pays 1.00 USDC.')).toBeVisible();
   await askWithSigns(screen);
   await press(screen, 'We met and swapped');
   await heading(screen, 'You swapped places.');

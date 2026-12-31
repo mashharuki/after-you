@@ -103,6 +103,7 @@ export function Market({ lang }: { lang: Lang }) {
           {'note' in status && status.note && <p>{copy.notes[status.note]}</p>}
           {retry && <Press tools={tools} label={copy.actions.retry} act={() => run(retry)} />}
         </div>
+        <p className={base.pretend}>{copy.pretend}</p>
         {view.at === 'search' && (
           <OfferSearch
             tools={tools}

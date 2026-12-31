@@ -1,7 +1,16 @@
-import type { Deal, FoundOffer, Offer, OfferKind, PostOfferBody, Signs, Spots } from '@after-you/api-client';
+import type {
+  Deal,
+  FoundOffer,
+  MessageKey,
+  Offer,
+  OfferKind,
+  PostOfferBody,
+  Signs,
+  Spots,
+} from '@after-you/api-client';
 import type { Note } from './story';
 
-type Search = { query: string; kind: OfferKind | null };
+type Search = { query: string; kind: OfferKind | null; free: boolean };
 
 export type View =
   { at: 'search' } | { at: 'detail'; offer: FoundOffer } | { at: 'post'; spots: Spots } | { at: 'deal' };
@@ -14,6 +23,7 @@ export type Trade =
   | { do: 'ask'; offer: FoundOffer; signs: Signs }
   | { do: 'met'; matchId: string }
   | { do: 'cancel'; offerId: string }
+  | { do: 'say'; offerId: string; message: MessageKey }
   | { do: 'refresh' };
 
 type Status =
@@ -37,7 +47,7 @@ export type MarketEvent =
   | { type: 'opened'; view: View };
 
 export const OPENING: Market = {
-  search: { query: '', kind: null },
+  search: { query: '', kind: null, free: false },
   offers: null,
   deal: null,
   view: { at: 'search' },
@@ -48,7 +58,7 @@ export function reduceMarket(market: Market, event: MarketEvent): Market {
   switch (event.type) {
     case 'started': {
       const { trade } = event;
-      const search = trade.do === 'search' ? { query: trade.query, kind: trade.kind } : market.search;
+      const search = trade.do === 'search' ? { query: trade.query, kind: trade.kind, free: trade.free } : market.search;
       return { ...market, search, status: { kind: 'busy' } };
     }
     case 'finished':

@@ -4,6 +4,7 @@ import {
   confirmMeeting,
   type Deal,
   findOffers,
+  leaveMessage,
   listSpots,
   myDeal,
   postOffer,
@@ -26,9 +27,9 @@ async function next(trade: Trade): Promise<Finished> {
       return { type: 'finished', changes: { offers: data.offers } };
     }
     case 'search': {
-      const { query, kind } = trade;
-      const { data } = await findOffers({ body: { query, kind }, throwOnError: true });
-      return { type: 'finished', changes: { offers: data.offers } };
+      const { query, kind, free } = trade;
+      const { data } = await findOffers({ body: { query, kind, free }, throwOnError: true });
+      return { type: 'finished', changes: { offers: data.offers, view: { at: 'search' } } };
     }
     case 'prepare': {
       const { data: spots } = await listSpots({ throwOnError: true });
@@ -44,6 +45,10 @@ async function next(trade: Trade): Promise<Finished> {
       return showing((await confirmMeeting({ path: { id: trade.matchId }, throwOnError: true })).data);
     case 'cancel':
       return showing((await cancelOffer({ path: { id: trade.offerId }, throwOnError: true })).data);
+    case 'say': {
+      const { offerId: id, message } = trade;
+      return showing((await leaveMessage({ path: { id }, body: { message }, throwOnError: true })).data);
+    }
     case 'refresh': {
       const deal = await latest();
       return deal ? showing(deal) : { type: 'finished', changes: { deal, view: { at: 'search' } } };
