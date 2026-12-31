@@ -1,5 +1,5 @@
 -- 待てる人が条件を出し、急ぐ人が場所で探して選ぶ。
--- アプリは本物の列に誰が並んでいるかを知らないので、列（queues）は作らず、2人の約束とお礼の分だけを持つ
+-- アプリは本物の列に誰が並んでいるかを知らないので、列（queues）は作らず、2人の約束とお礼だけを持つ
 
 -- 探せる場所。座標は Wikipedia 日本語版の各記事（2026-12-31 に確認）を小数3桁に丸めた
 create table public.spots (
@@ -46,9 +46,9 @@ create table public.offers (           -- 「この条件なら待てます」
   kind text not null check (kind in ('platform', 'counter', 'facility')),
   -- 自分で書けるのはここだけ。お金の話と連絡先は受け取らない（contract の LineText と同じ）
   line text not null check (char_length(btrim(line)) between 1 and 40
-    and line !~ '[@¥￥$＄€]|://|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円'),
+    and line !~ '[@¥￥$＄€]|[uU][sS][dD]|://|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円'),
   minutes_sooner int not null check (minutes_sooner between 1 and 60),
-  thanks int not null check (thanks between 1 and 20),  -- はじめての人でも前借りで払える上限
+  thanks int not null check (thanks between 0 and 5000000 and thanks % 100000 = 0),  -- 0 は「お礼なしでいいよ」
   until timestamptz not null,
   meet text not null check (meet in ('line_front', 'line_end', 'entrance', 'staff')),
   wear text not null check (wear in ('red_top', 'blue_top', 'black_top', 'white_top', 'hat', 'yellow_bag')),
@@ -61,20 +61,29 @@ create table public.offers (           -- 「この条件なら待てます」
 create unique index one_live_offer on public.offers (user_id) where status in ('open', 'matched');
 create index offers_open on public.offers (spot_key, until) where status = 'open';
 
--- 選ばれた条件と、頼んだ人の目印。頼みの本体と集まった分は asks と contributions に入る
+-- 選ばれた条件と、頼んだ人の目印。頼みの本体と集まった USDC は asks と contributions に入る
 create table public.matches (
   ask_id uuid primary key references public.asks on delete cascade,
   offer_id uuid not null references public.offers,
   wear text not null check (wear in ('red_top', 'blue_top', 'black_top', 'white_top', 'hat', 'yellow_bag')),
   word text not null check (word in ('penguin', 'melon', 'lighthouse', 'sunflower', 'umbrella', 'pancake')),
   hurrier_met boolean not null default false,
-  yielder_met boolean not null default false
+  yielder_met boolean not null default false,
+  lot_id uuid references public.usdc_lots  -- 届いたお礼。ゆずった人が、あとから一言を付ける
 );
 create index matches_by_offer on public.matches (offer_id);
 
 alter table public.spots enable row level security;
 alter table public.offers enable row level security;
 alter table public.matches enable row level security;
+
+-- お試しの 1.00 USDC を、財布ごとに一度だけ渡す
+create function private.welcome(p_me text)
+returns void language sql set search_path = '' as $$
+  insert into public.usdc_lots (owner_id, realm, source, amount, amount_left)
+    select p_me, realm, 'trial', 1000000, 1000000 from unnest(array['demo', 'real']) realm
+    on conflict (owner_id, realm) where source = 'trial' do nothing
+$$;
 
 create function private.realm_of(p_offer public.offers)
 returns text language sql immutable set search_path = '' as $$
@@ -90,12 +99,17 @@ returns jsonb language sql stable set search_path = '' as $$
   from public.spots s where s.key = o.spot_key
 $$;
 
--- お礼を自分の分と前借りのどちらで払うか。前借りの枠も足りなければ null
+-- 頼む前に、だれがいくら払うかを見せる。ask_offer が押さえる順（ゆずって貯めた分を古い順、お試しは最後）と同じ
 create function private.price(p_me text, o public.offers)
 returns jsonb language sql stable set search_path = '' as $$
-  select case when o.thanks - paid <= 20 - owed then jsonb_build_object('saved', paid, 'borrowed', o.thanks - paid) end
-  from (select least(o.thanks, (w->>'saved')::int) as paid, (w->>'owed')::int as owed
-    from private.wallet(p_me, private.realm_of(o)) w) x
+  select jsonb_build_object('missing', o.thanks - coalesce(sum(pays), 0), 'helpers', coalesce(jsonb_agg(
+    private.helper(case (lot).source when 'yielded' then 'past_self' else 'trial' end, pays, lot) order by rank), '[]'))
+  from (select l as lot, w.rank, least(l.amount_left, o.thanks - w.before) as pays
+    from (select id, row_number() over fifo as rank,
+        coalesce(sum(amount_left) over (fifo rows between unbounded preceding and 1 preceding), 0) as before
+      from public.usdc_lots where owner_id = p_me and realm = private.realm_of(o) and amount_left > 0
+      window fifo as (order by source = 'trial', earned_at, id)) w join public.usdc_lots l on l.id = w.id
+    where w.before < o.thanks) y
 $$;
 
 -- 本人から見た約束。目印は、マッチしている間だけ見せる
@@ -114,6 +128,8 @@ returns jsonb language sql stable set search_path = '' as $$
   )
   select jsonb_build_object('role', d.role, 'status', d.status, 'offer', private.offer_card(o),
     'wallet', private.wallet(p_me, private.realm_of(o)),
+    'message', (select l.message_key from public.matches m join public.usdc_lots l on l.id = m.lot_id
+      where m.offer_id = o.id and l.owner_id = p_me),
     'match', case when d.status = 'matched' then (
       select jsonb_build_object('matchId', m.ask_id, 'meet', o.meet,
         'mine', case d.role when 'hurrier' then h.signs else y.signs end,
@@ -134,6 +150,7 @@ returns void language plpgsql set search_path = '' as $$
 begin
   if p_me is null then raise exception 'SIGN_IN_REQUIRED'; end if;
   perform pg_advisory_xact_lock(hashtextextended('deal' || p_me, 0));
+  perform private.welcome(p_me);
   update public.offers set status = 'closed' where user_id = p_me and status = 'open' and until <= now();
   if private.deal(p_me)->>'status' in ('waiting', 'matched') then raise exception 'DEAL_IN_PROGRESS'; end if;
 end $$;
@@ -161,22 +178,23 @@ create function private.stock_samples(p_me text)
 returns void language sql set search_path = '' as $$
   insert into public.offers as o (visitor_id, sample_no, spot_key, kind, line, minutes_sooner, thanks, until, meet, wear, word)
   select p_me, n, spot, kind, line, sooner, thanks, now() + make_interval(mins => stay), meet, wear, word from (values
-    (1, 'tokyo', 'platform', '3号車の列 / Car 3', 8, 8, 25, 'line_end', 'red_top', 'penguin'),
-    (2, 'tokyo', 'counter', 'おみやげのレジ / Gift shop', 5, 3, 40, 'entrance', 'hat', 'melon'),
-    (3, 'shinjuku', 'platform', '7号車の列 / Car 7', 6, 5, 20, 'line_front', 'yellow_bag', 'lighthouse'),
-    (4, 'shibuya', 'counter', 'パン屋のレジ / Bakery', 10, 6, 30, 'staff', 'white_top', 'pancake'),
-    (5, 'ueno_zoo', 'facility', '入園ゲート / Entrance gate', 20, 15, 60, 'entrance', 'blue_top', 'umbrella'),
-    (6, 'skytree', 'facility', '展望台の受付 / Observation deck', 15, 12, 45, 'staff', 'black_top', 'sunflower')
+    (1, 'tokyo', 'platform', '3号車の列 / Car 3', 8, 500000, 25, 'line_end', 'red_top', 'penguin'),
+    (2, 'tokyo', 'counter', 'おみやげのレジ / Gift shop', 5, 0, 40, 'entrance', 'hat', 'melon'),
+    (3, 'shinjuku', 'platform', '7号車の列 / Car 7', 6, 300000, 20, 'line_front', 'yellow_bag', 'lighthouse'),
+    (4, 'shibuya', 'counter', 'パン屋のレジ / Bakery', 10, 200000, 30, 'staff', 'white_top', 'pancake'),
+    (5, 'ueno_zoo', 'facility', '入園ゲート / Entrance gate', 20, 1500000, 60, 'entrance', 'blue_top', 'umbrella'),
+    (6, 'skytree', 'facility', '展望台の受付 / Observation deck', 15, 1000000, 45, 'staff', 'black_top', 'sunflower')
   ) s (n, spot, kind, line, sooner, thanks, stay, meet, wear, word)
   on conflict (visitor_id, sample_no) do update set status = 'open', until = excluded.until
     where o.status in ('done', 'closed') or (o.status = 'open' and o.until <= now())
 $$;
 
-create function public.find_offers(p_query text, p_kind text default null)
+create function public.find_offers(p_query text, p_kind text default null, p_free boolean default false)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me text := (select auth.uid()); q text;
 begin
   if me is null then raise exception 'SIGN_IN_REQUIRED'; end if;
+  perform private.welcome(me);
   perform private.stock_samples(me);
   q := regexp_replace(lower(normalize(coalesce(p_query, ''), NFKC)), '\s', '', 'g');
   return jsonb_build_object('offers', (
@@ -185,11 +203,11 @@ begin
       from public.offers o join public.spots s on s.key = o.spot_key
       where o.status = 'open' and o.until > now() and o.user_id is distinct from me
         and (o.visitor_id is null or o.visitor_id = me)
-        and (p_kind is null or o.kind = p_kind) and strpos(s.search, q) > 0
+        and (p_kind is null or o.kind = p_kind) and (o.thanks = 0 or not p_free) and strpos(s.search, q) > 0
       order by o.minutes_sooner desc, o.until, o.id limit 50) x));
 end $$;
 
--- 条件を選ぶ。条件を出した時点で「いいよ」と言っているので、ここでマッチする。お礼の分は押さえるだけで、まだ渡さない
+-- 条件を選ぶ。条件を出した時点で「いいよ」と言っているので、ここでマッチする。お礼は押さえるだけで、まだ渡さない
 create function public.ask_offer(p_offer uuid, p_wear text, p_word text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me text := (select auth.uid()); o public.offers; r text; a uuid; got int;
@@ -203,8 +221,8 @@ begin
   insert into public.asks (user_id, needed) values (me, o.thanks) returning id into a;
   insert into public.matches (ask_id, offer_id, wear, word) values (a, o.id, p_wear, p_word);
   got := private.take(a, me, r, 'past_self', 'yielded', o.thanks);
-  got := got + private.lend(a, me, r, o.thanks - got);
-  if got < o.thanks then raise exception 'NOT_ENOUGH_MINUTES'; end if;
+  got := got + private.take(a, me, r, 'trial', 'trial', o.thanks - got);  -- 先に使うと、過去の自分が出てこない
+  if got < o.thanks then raise exception 'NOT_ENOUGH_USDC'; end if;
   update public.offers set status = 'matched' where id = o.id;
   return private.deal(me);
 end $$;
@@ -221,7 +239,7 @@ begin
     yielder_met = yielder_met or o.user_id is null or o.user_id = me
     where ask_id = p_match returning * into m;
   if m.hurrier_met and m.yielder_met then
-    perform private.earn(o.user_id, private.realm_of(o), o.thanks);
+    update public.matches set lot_id = private.earn(o.user_id, private.realm_of(o), o.thanks) where ask_id = p_match;
     update public.asks set status = 'done' where id = p_match;
     update public.offers set status = 'done' where id = o.id;
   end if;
@@ -238,10 +256,21 @@ begin
     where m.offer_id = o.id and k.status = 'open' for update of k;
   if me is null or (o.user_id is distinct from me and a.user_id is distinct from me) then raise exception 'ASK_CLOSED'; end if;
   if a.id is not null then
-    perform private.give_back(a.id, 1000);
+    perform private.give_back(a.id);
     update public.asks set status = 'closed' where id = a.id;
   end if;
   update public.offers set status = case when o.user_id = me then 'closed' else 'open' end where id = o.id;
+  return private.deal(me);
+end $$;
+
+-- 届いたお礼に、いつかの自分への一言を付ける。付けられるのは、ゆずった本人が1回だけ
+create function public.leave_message(p_offer uuid, p_message text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me text := (select auth.uid());
+begin
+  update public.usdc_lots l set message_key = p_message from public.matches m
+    where m.offer_id = p_offer and m.lot_id = l.id and l.owner_id = me and l.message_key is null;
+  if not found then raise exception 'ASK_CLOSED'; end if;
   return private.deal(me);
 end $$;
 
@@ -251,4 +280,4 @@ returns jsonb language sql stable security definer set search_path = '' as $$ se
 revoke execute on all functions in schema public from public;
 revoke execute on all functions in schema private from public;
 grant execute on function public.list_spots, public.post_offer, public.find_offers, public.ask_offer,
-  public.confirm_meeting, public.cancel_offer, public.my_deal to authenticated;
+  public.confirm_meeting, public.cancel_offer, public.leave_message, public.my_deal to authenticated;

@@ -17,160 +17,159 @@ def call(user, sql, args=()):
         try: return c.execute(sql, args).fetchone()[0]
         except psycopg.Error as e: c.rollback(); return "ERR " + str(e).split("\n")[0]
 
-def queue(users, realm="real"):
-    """前にいた列を全員が抜け、新しい列に順に並ぶ"""
+D = 100_000  # 0.10 USDC。金額はどこでも100万分の1 USDC の整数で持つ
+def queue(users, realm="real", thanks=5 * D):
+    """前にいた列を全員が抜け、新しい列に順に並ぶ。全員が thanks でゆずる"""
     db.execute("update places set status='left' where status='waiting'")
     q = db.execute("insert into queues(name,realm,owner_id) values('t',%s,'o') returning id", (realm,)).fetchone()[0]
-    return q, [db.execute("insert into places(queue_id,user_id,slot,can_yield) values(%s,%s,%s,true) returning id", (q, u, i + 1)).fetchone()[0] for i, u in enumerate(users)]
+    return q, [db.execute("insert into places(queue_id,user_id,slot,thanks) values(%s,%s,%s,%s) returning id", (q, u, i + 1, thanks)).fetchone()[0] for i, u in enumerate(users)]
 def order(q): return [r[0] for r in db.execute("select user_id from places where queue_id=%s and status='waiting' order by slot", (q,))]
-def left(u, realm="real"): return db.execute("select coalesce(sum(minutes_left),0) from minute_lots where owner_id=%s and realm=%s", (u, realm)).fetchone()[0]
-def owed(u, realm="real"): return (db.execute("select outstanding from future_loans where owner_id=%s and realm=%s", (u, realm)).fetchone() or [0])[0]
-# 模擬の客が持ち込んだ分は差し引く
-def total(): return db.execute("select (select coalesce(sum(minutes_left),0) from minute_lots)+(select coalesce(sum(c.minutes),0) from contributions c join asks a on a.id=c.ask_id where a.status='open')-(select coalesce(sum(outstanding),0) from future_loans)-(select coalesce(sum(minutes),0) from contributions where giver_id='demo')").fetchone()[0]
+def left(u, realm="real", source="yielded"): return db.execute("select coalesce(sum(amount_left),0)::int from usdc_lots where owner_id=%s and realm=%s and source=%s", (u, realm, source)).fetchone()[0]
+minted = 0
+def earn(user, amount, days=0, message=None, realm="real"):
+    """days 日前にゆずって貯めたことにする"""
+    global minted; minted += amount
+    db.execute("insert into usdc_lots(owner_id,realm,source,amount,amount_left,message_key,earned_at) values(%s,%s,'yielded',%s,%s,%s,now()-make_interval(days=>%s))", (user, realm, amount, amount, message, days))
+# アプリが渡したお試しと、上の earn で足した分を差し引く。残りはいつも 0
+def total(): return db.execute("select ((select coalesce(sum(amount_left),0) from usdc_lots)+(select coalesce(sum(c.amount),0) from contributions c join asks a on a.id=c.ask_id where a.status='open')-(select coalesce(sum(amount),0) from usdc_lots where source='trial'))::bigint").fetchone()[0] - minted
 def token(a): return db.execute("select share_token from asks where id=%s", (a,)).fetchone()[0]
 fails = []
 def ok(name, got, want):
     print(("ok   " if got == want else "NG   ") + name, "" if got == want else f"got={got} want={want}"); fails.append(got != want)
-ASK, ACC, GIFT, CLOSE = "select open_ask(%s,%s,%s)", "select accept_ask(%s,%s)", "select gift_minutes(%s,%s)", "select close_ask(%s)::text"
-START, INLINE, DEMO, YIELD = "select start_demo(%s)", "select ask_in_line(%s,%s,%s)", "select accept_by_demo(%s)", "select yield_in_demo(%s,%s)"
+ASK, ACC, GIFT, CLOSE = "select open_ask(%s,%s)", "select accept_ask(%s,%s)", "select gift_usdc(%s,%s)", "select close_ask(%s)::text"
+START, INLINE, DEMO, YIELD = "select start_demo(%s)", "select ask_in_line(%s)", "select accept_by_demo(%s)", "select yield_in_demo(%s,%s)"
 def spot(line): return [x["me"] for x in line["people"]].index(True)
 def ids(line): return [x["placeId"] for x in line["people"]]
-def earn(user, people):
-    """people 人うしろの人にゆずり、1人2分ずつ貯める"""
-    late = f"late{random.random()}"; _, p = queue([user] + [None] * (people - 1) + [late])
-    call(user, ACC, (call(late, ASK, (p[-1], people * 2, True)), p[0]))
+def give_way(user, message="coffee"): return call(user, YIELD, (call(user, START, ("calm",))["queueId"], message))
 
 def test_two_people_swap_and_nobody_else_moves():
-    q, p = queue(list("abcdef")); a = call("f", ASK, (p[5], 8, True))
-    ok("初めての人は未来から8分借りる", owed("f"), 8)
-    ok("8分で4人分前へ", call("b", ACC, (a, p[1])), 8)
+    earn("f", 8 * D); q, p = queue(list("abcdef")); a = call("f", ASK, (p[5], 8 * D))
+    ok("ゆずる人が決めた 0.50 で前へ", call("b", ACC, (a, p[1])), 5 * D)
     ok("間の人は動かない", order(q), list("afcdeb"))
-    ok("ゆずった人に8分", left("b"), 8)
+    ok("ゆずった人に 0.50、余りは戻る", (left("b"), left("f")), (5 * D, 3 * D))
     ok("同じ頼みは2度使えない", call("c", ACC, (a, p[2])), "ERR ASK_CLOSED")
-    ok("分の合計は変わらない", total(), 0)
+    ok("合計は変わらない", total(), 0)
 
-def test_accepting_needs_enough_minutes_and_your_own_place():
-    earn("poor", 4); q, p = queue(["x", "y", "z", "w", "v", "poor"]); a = call("poor", ASK, (p[5], 10, False))
-    ok("足りないと入れ替わらない", call("x", ACC, (a, p[0])), "ERR NOT_ENOUGH_MINUTES")
+def test_accepting_needs_enough_usdc_and_your_own_place():
+    earn("poor", 3 * D); q, p = queue(["x", "y", "z", "poor"]); a = call("poor", ASK, (p[3], 5 * D))
+    ok("足りないと入れ替わらない", (call("x", ACC, (a, p[0])), order(q)), ("ERR NOT_ENOUGH_USDC", ["x", "y", "z", "poor"]))
     ok("他人の場所では承諾できない", call("z", ACC, (a, p[0])), "ERR NOT_YOUR_PLACE")
+    db.execute("update places set thanks = null where id = %s", (p[0],)); ok("ゆずる額を決めていない人とは入れ替わらない", call("x", ACC, (a, p[0])), "ERR NOBODY_CAN_YIELD")
+    db.execute("update places set thanks = 0 where id = %s", (p[1],)); ok("お礼なしなら全額戻る", (call("y", ACC, (a, p[1])), left("poor"), left("y")), (0, 3 * D, 0))
 
-def test_changing_your_mind_returns_the_minutes():
-    earn("mind", 4); q, p = queue(["x", "new", "mind"]); a = call("mind", ASK, (p[2], 8, False))
-    taken = left("mind"); call("mind", CLOSE, (a,)); ok("やめたら8分が戻る", (taken, left("mind")), (0, 8))
-    a = call("new", ASK, (p[1], 2, True)); taken = owed("new"); call("new", CLOSE, (a,)); ok("使わない前借りは消える", (taken, owed("new")), (2, 0))
-    a = call("mind", ASK, (p[2], 8, False)); ok("近い人なら余りが戻る", (call("new", ACC, (a, p[1])), left("mind")), (2, 6))
+def test_changing_your_mind_returns_the_usdc():
+    earn("mind", 8 * D); q, p = queue(["x", "new", "mind"]); a = call("mind", ASK, (p[2], 5 * D))
+    taken = left("mind"); call("mind", CLOSE, (a,)); ok("やめたら 0.50 が戻る", (taken, left("mind")), (3 * D, 8 * D))
+    ok("終わった頼みは、もう一度やめても増えない", (call("mind", CLOSE, (a,)), left("mind")), ("ERR ASK_CLOSED", 8 * D))
 
-def test_oldest_minutes_are_spent_first():
-    for days, people in ((3, 1), (14, 2)):
-        earn("old", people); db.execute("update minute_lots set earned_at = now() - make_interval(days => %s) where owner_id='old' and earned_at > now() - interval '1 day'", (days,))
-    q, p = queue(["x", "y", "old"]); call("old", ASK, (p[2], 5, False))
-    ok("古い束から使う", [tuple(r) for r in db.execute("select extract(day from now() - earned_at)::int, minutes_left from minute_lots where owner_id='old' order by earned_at")], [(14, 0), (3, 1)])
+def test_oldest_usdc_is_spent_first():
+    earn("old", 2 * D, 3); earn("old", 4 * D, 14)
+    q, p = queue(["x", "y", "old"]); call("old", ASK, (p[2], 5 * D))
+    ok("古い束から使う", [tuple(r) for r in db.execute("select extract(day from now() - earned_at)::int, amount_left from usdc_lots where owner_id='old' order by earned_at")], [(14, 0), (3, D)])
 
-def test_friends_send_only_minutes_they_waited_for():
-    earn("kind", 4); q, p = queue(["x", "loan", "need"]); call("loan", ASK, (p[1], 2, True)); a = call("need", ASK, (p[2], 4, False))
-    ok("前借りした人は送れない", call("loan", GIFT, (token(a), 2)), "ERR NO_MINUTES")
-    ok("自分には送れない", call("need", GIFT, (token(a), 2)), "ERR OWN_ASK")
-    ok("友だちが必要な分だけ送れる", call("kind", GIFT, (token(a), 9)), 4)
-    ok("届いた分で前に出る", call("x", ACC, (a, p[0])), 4); ok("合計は変わらない", total(), 0)
+def test_friends_send_only_usdc_they_earned():
+    earn("kind", 8 * D); call("newbie", FIND, ("", None, False)); earn("need", D)
+    q, p = queue(["x", "need"]); a = call("need", ASK, (p[1], 5 * D))
+    ok("お試しの分は送れない", (left("newbie", source="trial"), call("newbie", GIFT, (token(a), 2 * D))), (10 * D, "ERR NO_USDC"))
+    ok("自分には送れない", call("need", GIFT, (token(a), 2 * D)), "ERR OWN_ASK")
+    ok("友だちが必要な分だけ送れる", call("kind", GIFT, (token(a), 9 * D)), 4 * D)
+    ok("届いた分で前に出る", call("x", ACC, (a, p[0])), 5 * D); ok("合計は変わらない", total(), 0)
 
-def test_simulated_minutes_stay_in_simulated_lines():
-    earn("both", 4); ok("模擬の分は別", left("both", "demo"), 0)
-    q, p = queue([None, None, "both"], "demo"); a = call("both", ASK, (p[2], 4, False))
-    ok("本物の分は模擬の列で使えない", call("both", DEMO, (a,)), "ERR NOBODY_CAN_YIELD")
-    call("both", CLOSE, (a,)); a = call("both", ASK, (p[2], 4, True)); call("both", DEMO, (a,))
-    ok("模擬の客がゆずる", (order(q), left("both")), (["both", None, None], 8))
+def test_simulated_usdc_stays_in_simulated_lines():
+    earn("both", 8 * D); ok("模擬の財布は別", left("both", "demo"), 0)
+    l = call("both", START, ("hurry",)); k = call("both", INLINE, (l["queueId"],))
+    ok("本物の分は模擬の列で使えない", (k["missing"], k["yielderPlaceId"], call("both", DEMO, (k["askId"],))), (5 * D, None, "ERR NOBODY_CAN_YIELD"))
+    y = give_way("both"); ok("模擬の列で貯めた分は、本物の財布に入らない", (y["wallet"]["saved"], left("both")), (5 * D, 8 * D))
+    q, p = queue(["x", "both"]); a = call("both", ASK, (p[1], 20 * D)); ok("本物の列では、本物の分だけを押さえる", (left("both"), left("both", "demo")), (0, 5 * D))
 
-def test_giving_up_a_place_pays_the_loan_first():
-    q, p = queue(["x", "y", "debt"]); call("x", ACC, (call("debt", ASK, (p[2], 4, True)), p[0])); was = owed("debt")
-    earn("debt", 1); once = (owed("debt"), left("debt")); earn("debt", 2)
-    ok("ゆずると未来の自分に返し、残りを貯める", (was, once, (owed("debt"), left("debt"))), (4, (2, 0), (0, 2)))
+def test_giving_up_a_place_saves_all_the_thanks():
+    c = call("saver", START, ("calm",)); ok("急いでいない日は2番目で始まり、お礼が先に分かる", (spot(c), c["thanks"], c["wallet"]), (1, 5 * D, {"saved": 0, "trial": 0}))
+    y = call("saver", YIELD, (c["queueId"], "cheer")); ok("お礼の全額が貯まる", (spot(y), y["wallet"]), (5, {"saved": 5 * D, "trial": 0}))
+    ok("一言と一緒に残る", db.execute("select amount, message_key from usdc_lots where owner_id='saver'").fetchall(), [(5 * D, "cheer")])
+    ok("後ろに誰もいなければゆずれない", call("saver", YIELD, (c["queueId"], "coffee")), "ERR LINE_MOVED"); ok("合計は変わらない", total(), 0)
 
 def test_giving_up_a_place_cancels_your_own_request():
-    earn("pal", 5); q, p = queue(["x", "two", "late"]); a = call("two", ASK, (p[1], 22, True)); ok("友だちも出す", call("pal", GIFT, (token(a), 3)), 2)
-    b = call("late", ASK, (p[2], 2, True)); ok("頼んでいる途中でもゆずれる", call("two", ACC, (b, p[1])), 2)
-    ok("自分の頼みは終わり、前借りも消える", (call("x", ACC, (a, p[0])), owed("two"), left("two")), ("ERR ASK_CLOSED", 0, 2))
-    ok("友だちの分は友だちに戻る", left("pal"), 10); ok("分の合計は変わらない", total(), 0)
-    l = call("two2", START, ("calm",)); call("two2", INLINE, (l["queueId"], 8, True))
-    ok("模擬の列でも、借りは二重に引かれない", call("two2", YIELD, (l["queueId"], "coffee"))["wallet"], {"saved": 16, "owed": 0})
-    ok("そのあとも始められる", call("two2", START, ("hurry",))["wallet"], {"saved": 16, "owed": 0})
+    earn("pal", 9 * D); earn("two", 3 * D); earn("late", 5 * D); q, p = queue(["x", "two", "late"])
+    a = call("two", ASK, (p[1], 5 * D)); ok("友だちも出す", call("pal", GIFT, (token(a), 9 * D)), 2 * D)
+    b = call("late", ASK, (p[2], 5 * D)); ok("頼んでいる途中でもゆずれる", call("two", ACC, (b, p[1])), 5 * D)
+    ok("自分の頼みは終わり、出した分も戻る", (call("x", ACC, (a, p[0])), left("two")), ("ERR ASK_CLOSED", 8 * D))
+    ok("友だちの分は友だちに戻る", left("pal"), 9 * D); ok("合計は変わらない", total(), 0)
 
 def test_wallets_and_inner_functions_are_private():
-    earn("rich", 4); q, p = queue(["x", "y"]); a = call("y", ASK, (p[1], 2, True))
-    ok("内側の関数は直接呼べない", call("y", "select private.swap(%s,%s)", (a, p[0]))[:21], "ERR permission denied")
-    ok("他人の財布は見えない", [call(u, "select count(*) from minute_lots where owner_id='rich'") for u in ("x", "rich")], [0, 1])
+    earn("rich", 4 * D); earn("y", 5 * D); q, p = queue(["x", "y"]); a = call("y", ASK, (p[1], 5 * D))
+    ok("内側の関数は直接呼べない", [call("y", f"select private.{f}")[:21] for f in (f"swap('{a}','{p[0]}')", "earn('y','real',100000)", "welcome('y')")], ["ERR permission denied"] * 3)
+    ok("他人の財布は見えない", [call(u, "select count(*) from usdc_lots where owner_id='rich'") for u in ("x", "rich")], [0, 1])
+    ok("自分の財布も、書き換えられない", call("rich", "update usdc_lots set amount_left = 1 returning 1")[:21], "ERR permission denied")
 
-def test_first_solo_visit_borrows_from_the_future_self():
-    l = call("solo", START, ("hurry",)); ok("急ぐ日は6番目で始まる", (spot(l), len(l["people"]), l["wallet"]), (5, 6, {"saved": 0, "owed": 0}))
+def test_the_first_visit_meets_the_past_self():
+    give_way("solo"); l = call("solo", START, ("hurry",)); ok("急ぐ日は6番目で始まる", (spot(l), len(l["people"]), l["thanks"]), (5, 6, None))
     ok("他の人の名前もIDも返さない", {k for x in l["people"] for k in x}, {"placeId", "me"})
-    k = call("solo", INLINE, (l["queueId"], 8, True))
-    ok("初めては未来の自分だけが出す", (k["helpers"], k["yielderPlaceId"]), ([{"kind": "future_self", "minutes": 8}], l["people"][1]["placeId"]))
-    ok("続けて2度は頼めない", call("solo", INLINE, (l["queueId"], 8, True)), "ERR ALREADY_ASKING")
+    k = call("solo", INLINE, (l["queueId"],))
+    ok("過去の自分が、残した一言つきで全額を出す", ([(x["kind"], x["amount"], x["message"]) for x in k["helpers"]], k["thanks"], k["missing"], k["yielderPlaceId"]), ([("past_self", 5 * D, "coffee")], 5 * D, 0, l["people"][1]["placeId"]))
+    ok("続けて2度は頼めない", call("solo", INLINE, (l["queueId"],)), "ERR ALREADY_ASKING")
     m = call("solo", DEMO, (k["askId"],)); was = ids(l)
-    ok("2番目の人とだけ入れ替わる", (ids(m), m["wallet"]), ([was[0], was[5], was[2], was[3], was[4], was[1]], {"saved": 0, "owed": 8}))
+    ok("2番目の人とだけ入れ替わる", (ids(m), m["wallet"]), ([was[0], was[5], was[2], was[3], was[4], was[1]], {"saved": 0, "trial": 0}))
+    give_way("solo"); l = call("solo", START, ("hurry",)); call("solo", INLINE, (l["queueId"],)); l = call("solo", START, ("hurry",))
+    ok("やり直すと頼みは閉じて USDC が戻る", (l["wallet"]["saved"], order(l["queueId"]).count("solo")), (5 * D, 1)); ok("合計は変わらない", total(), 0)
 
-def test_the_past_self_pays_with_the_message_left_behind():
-    l = call("again", START, ("hurry",)); call("again", DEMO, (call("again", INLINE, (l["queueId"], 8, True))["askId"],))
-    c = call("again", START, ("calm",)); y = call("again", YIELD, (c["queueId"], "coffee"))
-    ok("16分ゆずり、8分返して8分貯まる", (spot(c), spot(y), y["wallet"]), (1, 5, {"saved": 8, "owed": 0}))
-    ok("後ろに誰もいなければゆずれない", call("again", YIELD, (c["queueId"], "coffee")), "ERR LINE_MOVED")
-    l = call("again", START, ("hurry",)); h = call("again", INLINE, (l["queueId"], 8, True))["helpers"]
-    ok("次は過去の自分が一言つきで出す", [(x["kind"], x["minutes"], x["message"]) for x in h], [("past_self", 8, "coffee")])
-    l = call("again", START, ("hurry",)); ok("やり直すと頼みは閉じて分が戻る", (l["wallet"], order(l["queueId"]).count("again")), ({"saved": 8, "owed": 0}, 1))
-
-def test_borrowing_stops_at_20_minutes():
-    for _ in range(3): l = call("lim", START, ("hurry",)); k = call("lim", INLINE, (l["queueId"], 8, True)); call("lim", DEMO, (k["askId"],))
-    l = call("lim", START, ("hurry",)); k = call("lim", INLINE, (l["queueId"], 8, True))
-    ok("前借りは20分で止まる", (l["wallet"]["owed"], k["helpers"], k["yielderPlaceId"]), (20, [], None))
+def test_a_hurried_person_without_usdc_learns_how_much_is_missing():
+    l = call("broke", START, ("hurry",)); k = call("broke", INLINE, (l["queueId"],))
+    ok("足りない額が分かり、だれも動かない", (k["helpers"], k["missing"], k["yielderPlaceId"]), ([], 5 * D, None))
+    call("broke", FIND, ("", None, False)); l = call("broke", START, ("hurry",))
+    ok("お試しの分は、物語の列では使わない", (l["wallet"], call("broke", INLINE, (l["queueId"],))["missing"]), ({"saved": 0, "trial": 10 * D}, 5 * D))
 
 def test_solo_lines_belong_to_one_signed_in_person():
-    l = call("mine", START, ("hurry",)); k = call("mine", INLINE, (l["queueId"], 8, True))
-    ok("他人の列では頼めない", call("a", INLINE, (l["queueId"], 8, True)), "ERR NOT_IN_LINE")
+    give_way("mine"); l = call("mine", START, ("hurry",)); k = call("mine", INLINE, (l["queueId"],))
+    ok("他人の列では頼めない", call("a", INLINE, (l["queueId"],)), "ERR NOT_IN_LINE")
     ok("他人は進められない", call("a", DEMO, (k["askId"],)), "ERR ASK_CLOSED")
     ok("サインインなしでは始められない", call("", START, ("hurry",)), "ERR SIGN_IN_REQUIRED")
-    ok("決まった一言しか残せない", call("mine", YIELD, (call("mine", START, ("calm",))["queueId"], "<b>")).startswith('ERR new row for relation "minute_lots" violates'), True)
+    ok("決まった一言しか残せない", give_way("mine", "<b>").startswith('ERR new row for relation "usdc_lots" violates'), True)
     queue(["busy"]); ok("本物の列にいる間は試せない", call("busy", START, ("hurry",)), "ERR ALREADY_IN_LINE")
 
 def test_only_one_of_four_simultaneous_accepts_wins():
     bad = []
     for _ in range(20):
-        us = [f"r{random.random()}" for _ in range(6)]; q, p = queue(us); a = call(us[5], ASK, (p[5], 10, True)); res = []
+        us = [f"r{random.random()}" for _ in range(6)]; earn(us[5], 5 * D); q, p = queue(us); a = call(us[5], ASK, (p[5], 5 * D)); res = []
         ts = [threading.Thread(target=lambda i=i: res.append(call(us[i], ACC, (a, p[i])))) for i in range(4)]
         [t.start() for t in ts]; [t.join() for t in ts]
         if sum(isinstance(r, int) for r in res) != 1 or sorted(order(q)) != sorted(us): bad.append(res)
-    ok("4人が同時に承諾しても入れ替わるのは1回だけ（20回）", bad, []); ok("分の合計は変わらない", total(), 0)
+    ok("4人が同時に承諾しても入れ替わるのは1回だけ（20回）", bad, []); ok("合計は変わらない", total(), 0)
 
-def test_random_moves_never_create_minutes():
+def test_random_moves_never_create_usdc():
     random.seed(1); us = [f"u{i}" for i in range(12)]; done = 0; bad = 0
+    for u in us: earn(u, 20 * D)
     for _ in range(60):
         random.shuffle(us); q, p = queue(us)
+        db.execute("update places set thanks = (slot %% 7) * %s where queue_id = %s", (D, q))
         for _ in range(4):
-            i = random.randrange(1, 12); a = call(us[i], ASK, (p[i], random.randint(2, 22), random.random() < .5))
+            i = random.randrange(1, 12); a = call(us[i], ASK, (p[i], random.randint(1, 9) * D))
             if str(a).startswith("ERR"): continue
-            if random.random() < .5: call(random.choice(us), GIFT, (token(a), random.randint(1, 9)))
+            if random.random() < .5: call(random.choice(us), GIFT, (token(a), random.randint(1, 9) * D))
             before = order(q); j = random.randrange(12); r = call(us[j], ACC, (a, p[j])); after = order(q)
             if isinstance(r, int): done += 1; bad += [u for u in before if u not in (us[i], us[j])] != [u for u in after if u not in (us[i], us[j])] or sum(x != y for x, y in zip(before, after)) != 2
             elif random.random() < .5: call(us[i], CLOSE, (a,))
             bad += total() != 0
-    ok(f"でたらめ操作で{done}回の入れ替え、違反0", (done > 0, bad), (True, 0))
+    ok(f"でたらめ操作で{done}回の入れ替え、違反0", (done > 20, bad), (True, 0))
 
-POST, FIND, TAKE = "select post_offer(%s,%s,%s,%s,%s,%s,%s,%s,%s)", "select find_offers(%s,%s)", "select ask_offer(%s,%s,%s)"
+POST, FIND, TAKE = "select post_offer(%s,%s,%s,%s,%s,%s,%s,%s,%s)", "select find_offers(%s,%s,%s)", "select ask_offer(%s,%s,%s)"
 MET, CANCEL, DEAL = "select confirm_meeting(%s)", "select cancel_offer(%s)", "select my_deal()"
-def post(user, spot="kyoto", kind="platform", line="3号車の列", sooner=10, thanks=8, stay=30):
+WORD = "select leave_message(%s,%s)"
+def post(user, spot="kyoto", kind="platform", line="3号車の列", sooner=10, thanks=5 * D, stay=30):
     """条件を出す。目印はいつも、列の先頭、赤い上着、ペンギン"""
     d = call(user, POST, (spot, kind, line, sooner, thanks, stay, "line_front", "red_top", "penguin"))
     return d["offer"]["offerId"] if isinstance(d, dict) else d
-def found(user, query="", kind=None): return call(user, FIND, (query, kind))["offers"]
+def found(user, query="", kind=None, free=False): return call(user, FIND, (query, kind, free))["offers"]
 def real(offers): return [x for x in offers if not x["simulated"]]
 def match(asker, offer): return call(asker, TAKE, (offer, "blue_top", "melon"))
 def clear(): db.execute("update offers set status='closed' where status='open' and user_id is not null")
 
 def test_a_waiting_offer_keeps_its_terms():
-    d = call("wait1", POST, ("kyoto", "platform", "3号車の列", 10, 8, 30, "line_front", "red_top", "penguin")); o = d["offer"]
-    ok("出した条件がそのまま残る", (d["role"], d["status"], o["spot"]["ja"], o["kind"], o["line"], o["minutesSooner"], o["thanks"], o["simulated"]), ("yielder", "waiting", "京都駅", "platform", "3号車の列", 10, 8, False))
+    d = call("wait1", POST, ("kyoto", "platform", "3号車の列", 10, 5 * D, 30, "line_front", "red_top", "penguin")); o = d["offer"]
+    ok("出した条件がそのまま残る", (d["role"], d["status"], o["spot"]["ja"], o["kind"], o["line"], o["minutesSooner"], o["thanks"], o["simulated"]), ("yielder", "waiting", "京都駅", "platform", "3号車の列", 10, 5 * D, False))
     ok("30分後に終わる", db.execute("select round(extract(epoch from until - created_at) / 60)::int from offers where id=%s", (o["offerId"],)).fetchone()[0], 30)
     ok("同時に2つは出せない", post("wait1"), "ERR DEAL_IN_PROGRESS")
     ok("サインインなしでは出せない", post(""), "ERR SIGN_IN_REQUIRED")
-    ok("お金や連絡先は列の説明に書けない", [post(f"bad{i}", line=x)[:34] for i, x in enumerate(("500円で譲ります", "$5 please", "me@example.com", "https://x.example", "09012345678"))], ["ERR new row for relation \"offers\" "] * 5)
+    ok("お金や連絡先は列の説明に書けない", [post(f"bad{i}", line=x)[:34] for i, x in enumerate(("500円で譲ります", "$5 please", "me@example.com", "https://x.example", "09012345678", "3 usdc please"))], ["ERR new row for relation \"offers\" "] * 6)
     ok("取り下げると見えなくなる", (call("wait1", CANCEL, (o["offerId"],))["status"], real(found("seek1", "京都"))), ("cancelled", []))
 
 def test_offers_are_found_by_place_soonest_first():
@@ -189,13 +188,37 @@ def test_offers_are_narrowed_by_kind():
     ok("絞らなければ全部", len(real(found("seek3", "京都"))), 3)
     ok("模擬の条件も絞れる", {x["kind"] for x in found("seek3", "", "facility")}, {"facility"})
 
-def test_an_offer_shows_its_price_and_never_the_signs():
-    clear(); earn("seek4", 2); post("p5", thanks=8); o = real(found("seek4", "京都"))[0]
-    ok("足りない分は未来の自分から借りると先に分かる", o["pay"], {"saved": 4, "borrowed": 4})
+def test_the_yielder_sets_the_price():
+    clear(); ok("0 から 5.00 まで、0.10 きざみで決められる", [post(f"set{n}", thanks=n)[:3] != "ERR" for n in (0, D, 50 * D)], [True] * 3)
+    ok("範囲の外と、きざみの途中は断る", [post(f"odd{n}", thanks=n)[:34] for n in (-D, 51 * D, D + 1, None)], ['ERR new row for relation "offers" '] * 3 + ['ERR null value in column "thanks" '])
+    ok("お礼なしの条件だけに絞れる", [x["thanks"] for x in real(found("seekfree", "京都", None, True))], [0])
+    o = real(found("seekfree", "京都", None, True))[0]; ok("お礼なしは、だれも払わない", o["pay"], {"helpers": [], "missing": 0})
+    h = db.execute("select user_id from offers where id=%s", (o["offerId"],)).fetchone()[0]; m = match("seekfree", o["offerId"])["match"]["matchId"]
+    call("seekfree", MET, (m,)); d = call(h, MET, (m,)); ok("お礼なしでも入れ替わり、何も動かない", (d["status"], d["wallet"]["saved"], left("seekfree", source="trial")), ("done", 0, 10 * D))
+    ok("貯まっていないので、一言も残らない", call(h, WORD, (o["offerId"], "coffee")), "ERR ASK_CLOSED"); ok("合計は変わらない", total(), 0)
+
+def test_an_offer_shows_who_pays_and_never_the_signs():
+    clear(); earn("seek4", 2 * D, 3, "cheer"); post("p5", thanks=5 * D); o = real(found("seek4", "京都"))[0]
+    ok("いつの自分が払うかと、残した一言が先に分かる。お試しは最後", ([(x["kind"], x["amount"], x.get("message")) for x in o["pay"]["helpers"]], o["pay"]["missing"]), ([("past_self", 2 * D, "cheer"), ("trial", 3 * D, None)], 0))
     ok("頼む前は、名前もIDも目印も見えない", sorted(o), ["kind", "line", "minutesSooner", "offerId", "pay", "simulated", "spot", "thanks", "until"])
-    db.execute("insert into future_loans values ('deep','real',20)"); ok("借りる枠が無ければ頼めない", (real(found("deep", "京都"))[0]["pay"], match("deep", o["offerId"])), (None, "ERR NOT_ENOUGH_MINUTES"))
-    db.execute("delete from future_loans where owner_id='deep'"); ok("断られた条件は残る", len(real(found("seek4", "京都"))), 1)
+    was = left("seek4"), left("seek4", source="trial"); match("seek4", o["offerId"])
+    ok("見せたとおりに押さえる", (was, (left("seek4"), left("seek4", source="trial"))), ((2 * D, 10 * D), (0, 7 * D)))
     ok("急ぐ理由を置く場所が無い", db.execute("select count(*) from information_schema.columns where table_schema='public' and column_name ~ 'reason|why|note'").fetchone()[0], 0)
+
+def test_a_short_wallet_cannot_ask():
+    clear(); o = post("dear", thanks=13 * D); p = real(found("short", "京都"))[0]["pay"]
+    ok("足りない額が、頼む前に分かる", p["missing"], 3 * D)
+    ok("足りないと頼めず、何も減らない", (match("short", o), left("short", source="trial"), call("short", DEAL)), ("ERR NOT_ENOUGH_USDC", 10 * D, None))
+    ok("断られた条件は残る", len(real(found("short", "京都"))), 1); ok("合計は変わらない", total(), 0)
+
+def test_trial_usdc_arrives_once_and_is_spent_last():
+    clear(); [found("fresh") for _ in range(3)]
+    ok("何度探しても、お試しは財布ごとに 1.00 だけ", (left("fresh", source="trial"), left("fresh", "demo", "trial")), (10 * D, 10 * D))
+    o = post("t1", thanks=10 * D); m = match("fresh", o)["match"]["matchId"]; call("fresh", MET, (m,)); call("t1", MET, (m,)); found("fresh")
+    ok("使い切っても、もう一度はもらえない", left("fresh", source="trial"), 0)
+    earn("fresh", 5 * D); m = match("fresh", post("t2", thanks=5 * D)); ok("ゆずって貯めた分を使う", left("fresh"), 0)
+    match("direct", post("t3", thanks=5 * D)); ok("探さずに頼んでも、お試しは届く", left("direct", source="trial"), 5 * D)
+    ok("条件を出すだけの人にも届く", call("t3", DEAL)["wallet"], {"saved": 0, "trial": 10 * D})
 
 def test_only_the_match_sees_the_signs():
     clear(); o = post("host"); m = match("guest", o); h = call("host", DEAL)
@@ -209,32 +232,41 @@ def test_only_the_match_sees_the_signs():
     ok("取り消すと、目印はもう見えない", (call("guest", CANCEL, (o,))["match"], call("host", DEAL)["match"]), (None, None))
 
 def test_thanks_move_after_both_confirm_they_met():
-    clear(); earn("payer", 3); before = total(); o = post("taker", thanks=8); m = match("payer", o)["match"]["matchId"]
-    ok("マッチしただけでは、相手に届かない", (left("taker"), owed("payer")), (0, 2))
+    clear(); earn("payer", 3 * D); o = post("taker"); m = match("payer", o)["match"]["matchId"]
+    ok("マッチしただけでは、相手に届かない", (left("taker"), left("payer"), left("payer", source="trial")), (0, 0, 8 * D))
     a = call("payer", MET, (m,)); ok("1人が押しても、まだ動かない", (a["status"], a["match"]["met"], left("taker")), ("matched", {"me": True, "partner": False}, 0))
     call("payer", MET, (m,)); ok("同じ人が2度押しても動かない", left("taker"), 0)
-    b = call("taker", MET, (m,)); ok("2人とも押すと届く", (b["status"], b["wallet"], call("payer", DEAL)["status"], left("payer"), owed("payer")), ("done", {"saved": 8, "owed": 0}, "done", 0, 2))
-    ok("終わったあとは取り消せず、2度は届かない", (call("payer", CANCEL, (o,)), call("taker", MET, (m,)), left("taker")), ("ERR ASK_CLOSED", "ERR ASK_CLOSED", 8))
-    o = post("payer", thanks=5); call("payer", MET, (match("taker", o)["match"]["matchId"],)); call("taker", MET, (call("taker", DEAL)["match"]["matchId"],))
-    ok("お礼も、まず未来の自分に返す", (owed("payer"), left("payer"), left("taker")), (0, 3, 3)); ok("分の合計は変わらない", total(), before)
+    ok("届く前に一言は残せない", call("taker", WORD, (o, "coffee")), "ERR ASK_CLOSED")
+    b = call("taker", MET, (m,)); ok("2人とも押すと届く", (b["status"], b["wallet"], b["message"], call("payer", DEAL)["status"]), ("done", {"saved": 5 * D, "trial": 10 * D}, None, "done"))
+    ok("終わったあとは取り消せず、2度は届かない", (call("payer", CANCEL, (o,)), call("taker", MET, (m,)), left("taker")), ("ERR ASK_CLOSED", "ERR ASK_CLOSED", 5 * D))
+    ok("合計は変わらない", total(), 0)
+
+def test_a_yielder_leaves_a_message_after_the_thanks_arrive():
+    clear(); o = post("host3"); m = match("guest3", o)["match"]["matchId"]; call("guest3", MET, (m,)); call("host3", MET, (m,))
+    ok("払った人は、一言を付けられない", call("guest3", WORD, (o, "cheer")), "ERR ASK_CLOSED")
+    ok("決まった一言だけ", call("host3", WORD, (o, "<b>"))[:36], 'ERR new row for relation "usdc_lots"')
+    ok("ゆずった人が、いつかの自分に一言を残す", call("host3", WORD, (o, "coffee"))["message"], "coffee")
+    ok("書き換えはできない", call("host3", WORD, (o, "cheer")), "ERR ASK_CLOSED")
+    post("other3"); ok("次に急ぐ日、その一言が見える", [x.get("message") for x in real(found("host3", "京都"))[0]["pay"]["helpers"]], ["coffee"])
 
 def test_cancelling_a_match_moves_nothing():
-    clear(); earn("shy", 2); was = (left("shy"), owed("shy"), total()); o = post("calm1", thanks=8)
+    clear(); earn("shy", 2 * D); found("shy"); was = (left("shy"), left("shy", source="trial"), total()); o = post("calm1")
     m = match("shy", o)["match"]["matchId"]; call("calm1", MET, (m,)); call("shy", CANCEL, (o,))
-    ok("頼んだ人が取り消すと、分も借りも元どおり", (left("shy"), owed("shy"), total()), was)
+    ok("頼んだ人が取り消すと、貯めた分もお試しも元どおり", (left("shy"), left("shy", source="trial"), total()), was)
     ok("条件はまた選べる", (call("calm1", DEAL)["status"], [x["offerId"] for x in real(found("shy", "京都"))]), ("waiting", [o]))
     ok("前の相手との「会えた」は、次の相手に使えない", (match("next", o)["match"]["met"], call("calm1", MET, (m,))), ({"me": False, "partner": False}, "ERR ASK_CLOSED"))
-    call("calm1", CANCEL, (o,)); ok("出した人が取り消すと、条件も消える", (call("next", DEAL)["status"], owed("next"), left("calm1"), real(found("shy", "京都"))), ("cancelled", 0, 0, []))
+    call("calm1", CANCEL, (o,)); ok("出した人が取り消すと、条件も消える", (call("next", DEAL)["status"], left("next", source="trial"), left("calm1"), real(found("shy", "京都"))), ("cancelled", 10 * D, 0, []))
     a = match("shy", post("calm2")); k = db.execute("select id from asks where id=%s", (a["match"]["matchId"],)).fetchone()[0]
     ok("列の頼みの取り消しでは、マッチを壊せない", (call("shy", CLOSE, (k,)), call("shy", DEAL)["status"]), ("ERR ASK_CLOSED", "matched"))
 
-def test_simulated_offers_use_only_simulated_minutes():
-    clear(); earn("tryout", 5); l = found("tryout"); ok("1人で開いても、模擬と分かる条件がある", ({x["simulated"] for x in l}, len(l) >= 3), ({True}, True))
-    o = l[0]; ok("本物の分では払えない", o["pay"]["saved"], 0)
+def test_simulated_offers_use_only_simulated_usdc():
+    clear(); earn("tryout", 9 * D); l = found("tryout"); ok("1人で開いても、模擬と分かる条件がある", ({x["simulated"] for x in l}, len(l) >= 3), ({True}, True))
+    ok("お礼なしの条件と、足りない条件も試せる", (any(x["thanks"] == 0 for x in l), any(x["pay"]["missing"] > 0 for x in l)), (True, True))
+    o = next(x for x in l if x["thanks"] == 5 * D); ok("本物の分では払えない", [x["kind"] for x in o["pay"]["helpers"]], ["trial"])
     ok("模擬の条件は、本人にしか見えず選べない", (o["offerId"] in [x["offerId"] for x in found("nosy")], match("nosy", o["offerId"])), (False, "ERR OFFER_GONE"))
     d = call("tryout", MET, (match("tryout", o["offerId"])["match"]["matchId"],))
-    ok("模擬の相手は一緒に押し、本物の分は減らない", (d["status"], left("tryout"), owed("tryout"), owed("tryout", "demo")), ("done", 10, 0, o["thanks"]))
-    ok("何度探しても、模擬の条件は増えない", len(found("tryout")), len(l)); ok("分の合計は変わらない", total(), 0)
+    ok("模擬の相手は一緒に押し、本物の分は減らない", (d["status"], left("tryout"), left("tryout", source="trial"), left("tryout", "demo", "trial")), ("done", 9 * D, 10 * D, 5 * D))
+    ok("何度探しても、模擬の条件は増えない", len(found("tryout")), len(l)); ok("合計は変わらない", total(), 0)
 
 def test_only_one_of_four_simultaneous_requests_matches():
     bad = []
@@ -242,8 +274,8 @@ def test_only_one_of_four_simultaneous_requests_matches():
         clear(); o = post(f"h{random.random()}"); us = [f"q{random.random()}" for _ in range(4)]; res = []
         ts = [threading.Thread(target=lambda u=u: res.append(match(u, o))) for u in us]
         [t.start() for t in ts]; [t.join() for t in ts]
-        if sum(isinstance(r, dict) for r in res) != 1 or sum(owed(u) for u in us) != 8: bad.append(res)
-    ok("4人が同時に頼んでも、マッチは1人だけ（10回）", bad, []); ok("分の合計は変わらない", total(), 0)
+        if sum(isinstance(r, dict) for r in res) != 1 or sum(left(u, source="trial") for u in us) != sum(left(u, source="trial") > 0 for u in us) * 10 * D - 5 * D: bad.append(res)
+    ok("4人が同時に頼んでも、マッチは1人だけ（10回）", bad, []); ok("合計は変わらない", total(), 0)
 
 for name, test in list(globals().items()):
     if name.startswith("test_"): print(name); test()
