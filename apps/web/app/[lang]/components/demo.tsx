@@ -119,6 +119,11 @@ export function Demo({ lang }: { lang: Lang }) {
         <Button className={`${css.button} ${css.main}`} {...button(main)} />
         {other && <Button className={css.button} {...button(other)} />}
       </div>
+      <p>
+        <a className={css.link} href={`/${lang}/offers`}>
+          {copy.market.open}
+        </a>
+      </p>
       <Footer lang={lang} />
     </main>
   );

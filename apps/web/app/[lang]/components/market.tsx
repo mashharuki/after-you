@@ -1,0 +1,138 @@
+'use client';
+
+import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
+import { COPIES } from '@/lib/copy';
+import { isNewcomer } from '@/lib/guest';
+import type { Lang } from '@/lib/lang';
+import { isLive, OPENING, reduceMarket, type Trade, type View } from '@/lib/market';
+import { readyForOffline } from '@/lib/offline';
+import { trade } from '@/lib/trade';
+import base from '../css/demo.module.css';
+import css from '../css/market.module.css';
+import { DealView } from './deal';
+import { Footer } from './footer';
+import { Header } from './header';
+import { OfferDetail } from './offer-detail';
+import { OfferForm } from './offer-form';
+import { OfferSearch } from './offer-search';
+import { Press, type Tools } from './press';
+
+export function Market({ lang }: { lang: Lang }) {
+  const copy = COPIES[lang];
+  const [market, dispatch] = useReducer(reduceMarket, OPENING);
+  const { view, status, search, deal } = market;
+  const busy = status.kind === 'busy';
+  const top = useRef<HTMLDivElement>(null);
+
+  /** 人が押すたびに進む。黙って見に行った返事が、あとから押した結果を上書きしないようにする */
+  const turn = useRef(0);
+  const run = async (command: Trade) => {
+    if (busy) return;
+    turn.current += 1;
+    dispatch({ type: 'started', trade: command });
+    dispatch(await trade(command));
+  };
+
+  const open = (next: View) => {
+    turn.current += 1;
+    dispatch({ type: 'opened', view: next });
+  };
+  /** 押されていないのに見に行くとき。ボタンを止めず、失敗しても何も言わない */
+  const glance = async (command: Trade) => {
+    const asked = turn.current;
+    const event = await trade(command);
+    if (event.type === 'finished' && turn.current === asked) dispatch(event);
+  };
+
+  const arrive = useEffectEvent(() => glance({ do: 'look' }));
+  useEffect(() => {
+    // はじめての人は、最初に押すまでゲストにしない
+    isNewcomer().then(
+      (newcomer) => {
+        if (!newcomer) arrive();
+      },
+      () => {}, // 続きを先に見せられないだけ。最初に押したときに分かる
+    );
+    readyForOffline().catch(() => {}); // 保存できなくても、つながっていれば使える
+  }, []);
+
+  // スマホの「戻る」で、アプリから出ずに探す画面へ戻れるようにする
+  const inside = view.at !== 'search';
+  useEffect(() => {
+    if (inside && !history.state?.inside) history.pushState({ ...history.state, inside: true }, '');
+    if (!inside && history.state?.inside) history.back();
+  }, [inside]);
+
+  const seen = useRef(view.at);
+  useEffect(() => {
+    if (seen.current === view.at) return;
+    seen.current = view.at;
+    window.scrollTo(0, 0);
+    top.current?.focus({ preventScroll: true });
+  }, [view.at]);
+
+  const leave = useEffectEvent(() => {
+    if (history.state?.inside || !inside) return;
+    open({ at: 'search' });
+    glance({ do: 'search', ...search }); // 戻ったときに、もう選べない条件を残さない
+  });
+  // 一定の間隔では問い合わせない。画面を開き直したときだけ、相手の動きを見に行く
+  const comeBack = useEffectEvent(() => {
+    if (document.visibilityState === 'visible' && view.at === 'deal' && !busy && isLive(deal))
+      glance({ do: 'refresh' });
+  });
+  useEffect(() => {
+    const onLeave = () => leave();
+    const onComeBack = () => comeBack();
+    window.addEventListener('popstate', onLeave);
+    document.addEventListener('visibilitychange', onComeBack);
+    return () => {
+      window.removeEventListener('popstate', onLeave);
+      document.removeEventListener('visibilitychange', onComeBack);
+    };
+  }, []);
+
+  const tools: Tools = { copy, lang, busy, run };
+  const retry = status.kind === 'failed' && status.retry;
+
+  return (
+    <main className={base.page}>
+      <Header lang={lang} path="/offers" />
+      <div ref={top} tabIndex={-1} className={css.view}>
+        <div className={css.notice} aria-live="polite">
+          {'note' in status && status.note && <p>{copy.notes[status.note]}</p>}
+          {retry && <Press tools={tools} label={copy.actions.retry} act={() => run(retry)} />}
+        </div>
+        {view.at === 'search' && (
+          <OfferSearch
+            tools={tools}
+            market={market}
+            open={(offer) => open({ at: 'detail', offer })}
+            resume={() => {
+              open({ at: 'deal' });
+              glance({ do: 'refresh' });
+            }}
+          />
+        )}
+        {view.at === 'detail' && (
+          <OfferDetail tools={tools} offer={view.offer} gone={status.kind === 'failed' && !status.retry} />
+        )}
+        {view.at === 'post' && <OfferForm tools={tools} spots={view.spots} />}
+        {view.at === 'deal' && deal && <DealView tools={tools} deal={deal} />}
+        {inside && (
+          <button type="button" className={base.link} onClick={() => busy || history.back()}>
+            {copy.market.back}
+          </button>
+        )}
+      </div>
+      {!inside && (
+        <p>
+          <a className={base.link} href={`/${lang}`}>
+            {copy.market.story}
+          </a>
+        </p>
+      )}
+      <Footer lang={lang} text={copy.market.footer} />
+    </main>
+  );
+}

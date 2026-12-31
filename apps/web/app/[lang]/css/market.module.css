@@ -1,0 +1,184 @@
+.view {
+  --title: clamp(26px, 6.4vw, 36px);
+  margin-top: 20px;
+  outline: none;
+}
+.notice p {
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #fff;
+  font-weight: 700;
+}
+.notice button {
+  margin-bottom: 14px;
+}
+.view small {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.field {
+  display: block;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+/* 16px より小さいと、iPhone が入力のたびに画面を拡大する */
+.field :is(input, select) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 2px solid #201a33;
+  border-radius: 14px;
+  background: #fff;
+  color: #201a33;
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.search .field {
+  flex: 3 1 220px;
+}
+.search button {
+  flex: 1 1 96px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.chips button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2px solid #201a33;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.chips button[aria-pressed="true"] {
+  background: #201a33;
+  color: #fff;
+}
+.view :is(input, select, button):focus-visible {
+  outline: 4px solid #1f4fd8;
+  outline-offset: 2px;
+}
+
+.cards {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 14px;
+  list-style: none;
+}
+.cards button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.cards strong {
+  color: #b8200f;
+  font-size: 22px;
+  font-weight: 900;
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 18px;
+}
+.place b {
+  font-weight: 900;
+}
+.view > .place {
+  margin-top: 14px;
+}
+.ongoing {
+  margin-top: 14px;
+}
+.badge {
+  padding: 1px 10px;
+  border: 2px solid #1f4fd8;
+  border-radius: 12px;
+  color: #1f4fd8;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 14px;
+}
+
+.terms {
+  margin-top: 10px;
+}
+.terms dd {
+  font-size: 19px;
+}
+.terms + .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.promises {
+  margin-bottom: 14px;
+  padding-left: 1.3em;
+  list-style: disc;
+}
+
+.panel,
+.signs,
+.meeting {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff8dc;
+}
+.signs legend {
+  float: left;
+  font-weight: 900;
+}
+.panel small {
+  margin: -8px 0 0;
+}
+.meeting {
+  background: #fff;
+}
+.meeting dt {
+  font-size: 13px;
+}
+.meeting dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  font-size: 20px;
+  font-weight: 900;
+}

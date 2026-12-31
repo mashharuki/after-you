@@ -1,4 +1,4 @@
-import type { MessageKey } from '@after-you/api-client';
+import type { Deal, MeetPoint, MessageKey, OfferKind, Signs } from '@after-you/api-client';
 import { type Giver, type Note, TRAIN_LEAVES_IN, type When } from '../story';
 
 const quotes: Record<MessageKey, string> = {
@@ -17,7 +17,38 @@ const notes: Record<Note, string> = {
   ASK_CLOSED: 'この頼みは、もう終わっています。',
   LINE_MOVED: 'その間に、列が動きました。',
   NOBODY_CAN_YIELD: '今は、入れ替われる人がいません。',
+  OFFER_GONE: 'この条件は、もう選べません。時間切れか、ほかの人が先に選びました。',
+  DEAL_IN_PROGRESS: '進んでいる約束があります。先にそちらを終わらせてください。',
+  NOT_ENOUGH_MINUTES: '前借りできる20分の枠が足りません。だれかにゆずると、また頼めます。',
   UNAVAILABLE: 'つながりませんでした。少し待ってから、もう一度押してください。',
+};
+
+const kinds: Record<OfferKind, string> = { platform: '駅のホーム', counter: 'お店・レジ', facility: '施設' };
+
+const meets: Record<MeetPoint, string> = {
+  line_front: '列のいちばん前',
+  line_end: '列のいちばん後ろ',
+  entrance: '入口',
+  staff: '係の人の近く',
+};
+
+const wears: Record<Signs['wear'], string> = {
+  red_top: '赤い上着',
+  blue_top: '青い上着',
+  black_top: '黒い上着',
+  white_top: '白い上着',
+  hat: '帽子',
+  yellow_bag: '黄色いかばん',
+};
+
+// 相手が英語の画面を見ていても声で通じるように、両方の言葉を出す
+const words: Record<Signs['word'], string> = {
+  penguin: 'ペンギン（Penguin）',
+  melon: 'メロン（Melon）',
+  lighthouse: '灯台（Lighthouse）',
+  sunflower: 'ひまわり（Sunflower）',
+  umbrella: 'かさ（Umbrella）',
+  pancake: 'ホットケーキ（Pancake）',
 };
 
 function self(when: When) {
@@ -107,6 +138,100 @@ export const ja = {
   gift: {
     withMessage: (who: When) => `${self(who)}が、列でゆずったときに残した伝言です`,
     silent: (who: When) => `${self(who)}が、列でゆずって貯めた分です`,
+  },
+  market: {
+    open: '駅や施設で、待てる人を探す',
+    pageTitle: '待てる人を探す | お先にどうぞ',
+    story: '1人で試せる「お先にどうぞ」の話を見る',
+    footer:
+      '「模擬」と付いた条件は、試すためにアプリが用意したもので、本物の人ではありません。ほかは、使っている人が出した条件です。お礼は分だけで、お金は使えません。名前やメールアドレスは聞きません。',
+    simulated: '模擬',
+    kinds,
+    meets,
+    wears,
+    words,
+    choose: '選んでください',
+    back: '探す画面に戻る',
+    until: (time: string) => `${time}まで`,
+    terms: { sooner: '早くなる分', thanks: 'お礼', until: '期限' },
+    search: {
+      title: '待てる人を、場所で探す。',
+      sub: '「先にどうぞ」と言ってくれる人が、条件を出しています。',
+      label: '駅名・施設名',
+      example: '例：東京駅',
+      go: '探す',
+      hint: '何も入れずに探すと、出ている条件を全部見られます。',
+      kind: '列の種類',
+      all: 'すべて',
+      count: (n: number) => `${n}件、早くなる順`,
+      none: '今、ここで出ている条件はありません。場所か種類を変えてみてください。',
+      sooner: (n: number) => `${n}分早くなる`,
+      thanks: (n: number) => `お礼${n}分`,
+      near: '現在地からの距離を出す',
+      nearNote: '現在地はこの端末の中だけで使い、送りません。',
+      nearFailed: '現在地が分かりませんでした。',
+      away: (distance: string) => `約${distance}`,
+      post: '待てるので、条件を出す',
+      ongoing: '進んでいる約束を見る',
+    },
+    detail: {
+      title: (n: number) => `${n}分早くなります。`,
+      sub: '入れ替わるのは、あなたと相手の2人だけ。間の人は動きません。',
+      picture: '列の図。あなたと相手の2人だけが入れ替わり、間の3人は動かない。人数は例です。',
+      partner: '相手',
+      between: '3人はそのまま',
+      example: '図の人数は例です。',
+      paidBySaved: 'お礼は、あなたが貯めた分から払います。',
+      paidByLoan: (n: number) => `お礼のうち${n}分は、未来のあなたが貸してくれます。`,
+      paidAfter: 'お礼が動くのは、2人とも「会えた」と押したあとです。',
+      noReason: '急ぐ理由は聞きません。相手にも伝わりません。',
+      ask: 'この条件でお願いする',
+    },
+    signs: {
+      title: 'あなたの目印',
+      note: '会う場所と目印は、マッチした相手にだけ見えます。',
+      wear: '服装・持ち物',
+      word: '合言葉',
+    },
+    form: {
+      title: '待てるなら、条件を出す。',
+      sub: '急いでいる人が、あなたの条件を見て選びます。',
+      spot: '場所',
+      kind: '列の種類',
+      line: 'どの列か',
+      lineExample: '例：2番線 3号車',
+      lineNote: '40文字まで。お金の話と連絡先は書けません。',
+      sooner: '何分前と入れ替われるか（1〜60分）',
+      thanks: '欲しいお礼（1〜20分）',
+      stay: 'いつまで並ぶか',
+      stayFor: (n: number) => `今から${n}分`,
+      meet: '会う場所',
+      post: 'この条件で出す',
+    },
+    deal: {
+      waiting: { title: '条件を出しました。', sub: '急いでいる人が選ぶのを待っています。' },
+      matched: { title: 'マッチしました。', sub: '会う場所へ行き、目印で相手を見つけてください。' },
+      expired: { title: '期限が過ぎました。', sub: '選んだ人はいませんでした。分は動いていません。' },
+      cancelled: { title: '取り消しになりました。', sub: '分は動いていません。' },
+      done: {
+        title: '入れ替わりました。',
+        sub: (role: Deal['role'], n: number) =>
+          role === 'hurrier'
+            ? `お礼の${n}分を渡しました。`
+            : `お礼の${n}分を受け取りました。借りがあれば、先に返しています。`,
+      },
+      meet: '会う場所',
+      partner: '相手の目印',
+      mine: '相手に見えているあなたの目印',
+      bothPress: '2人とも「会えた」と押すと、お礼の分が動きます。',
+      simulatedPress: '模擬の相手は、あなたが押すと一緒に押します。',
+      iMet: 'あなたは押しました。相手が押すのを待っています。',
+      partnerMet: '相手は「会えた」と押しました。',
+      met: '会えた・入れ替わった',
+      cancel: '取り消す',
+      withdraw: '条件を取り下げる',
+      refresh: '今の様子を見る',
+    },
   },
 };
 

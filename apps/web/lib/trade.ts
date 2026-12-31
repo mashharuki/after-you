@@ -1,0 +1,66 @@
+import {
+  askOffer,
+  cancelOffer,
+  confirmMeeting,
+  type Deal,
+  findOffers,
+  listSpots,
+  myDeal,
+  postOffer,
+} from '@after-you/api-client';
+import { canRetry, explain } from './client';
+import { isLive, type MarketEvent, type Trade } from './market';
+
+type Finished = Extract<MarketEvent, { type: 'finished' }>;
+
+const showing = (deal: Deal): Finished => ({ type: 'finished', changes: { deal, view: { at: 'deal' } } });
+
+const latest = async () => (await myDeal({ throwOnError: true })).data;
+
+async function next(trade: Trade): Promise<Finished> {
+  switch (trade.do) {
+    case 'look': {
+      const deal = await latest();
+      if (deal && isLive(deal)) return showing(deal);
+      const { data } = await findOffers({ body: {}, throwOnError: true });
+      return { type: 'finished', changes: { offers: data.offers } };
+    }
+    case 'search': {
+      const { query, kind } = trade;
+      const { data } = await findOffers({ body: { query, kind }, throwOnError: true });
+      return { type: 'finished', changes: { offers: data.offers } };
+    }
+    case 'prepare': {
+      const { data: spots } = await listSpots({ throwOnError: true });
+      return { type: 'finished', changes: { view: { at: 'post', spots } } };
+    }
+    case 'post':
+      return showing((await postOffer({ body: trade.body, throwOnError: true })).data);
+    case 'ask': {
+      const { offer, signs } = trade;
+      return showing((await askOffer({ path: { id: offer.offerId }, body: { signs }, throwOnError: true })).data);
+    }
+    case 'met':
+      return showing((await confirmMeeting({ path: { id: trade.matchId }, throwOnError: true })).data);
+    case 'cancel':
+      return showing((await cancelOffer({ path: { id: trade.offerId }, throwOnError: true })).data);
+    case 'refresh': {
+      const deal = await latest();
+      return deal ? showing(deal) : { type: 'finished', changes: { deal, view: { at: 'search' } } };
+    }
+  }
+}
+
+export async function trade(command: Trade): Promise<MarketEvent> {
+  try {
+    return await next(command);
+  } catch (error) {
+    const note = explain(error);
+    // 返事だけが届かなかったときや、相手が先に動いたとき。サーバーにある今の約束を見せる
+    if (note === 'DEAL_IN_PROGRESS' || note === 'ASK_CLOSED') {
+      const deal = await latest().catch(() => null);
+      if (deal) return { ...showing(deal), note };
+    }
+    return { type: 'failed', note, retry: canRetry(note) ? command : null };
+  }
+}

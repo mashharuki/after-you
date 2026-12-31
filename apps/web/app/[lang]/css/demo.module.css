@@ -148,6 +148,17 @@
   outline: 4px solid #1f4fd8;
   outline-offset: 2px;
 }
+.link {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: 4px solid #1f4fd8;
+}
 .button[aria-disabled] {
   opacity: 0.45;
 }

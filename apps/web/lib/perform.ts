@@ -1,26 +1,6 @@
 import { acceptAsk, closeAsk, openAsk, startDemo, yieldPlace } from '@after-you/api-client';
-import { client } from '@after-you/api-client/client';
-import { COPIES } from './copy';
-import { forgetToken, guestToken } from './guest';
-import { type Command, giversOf, type Note, type Scene, type StoryEvent, TRAIN_LEAVES_IN } from './story';
-
-client.setConfig({
-  auth: guestToken,
-  fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(15_000) }),
-});
-client.interceptors.response.use((response) => {
-  if (response.status === 401) forgetToken();
-  return response;
-});
-
-/** 通信やサインインの失敗には、知っている code が付かない */
-const isNote = (code: unknown): code is Note => typeof code === 'string' && code in COPIES.ja.notes;
-
-const explain = (error: unknown): Note =>
-  typeof error === 'object' && error !== null && 'code' in error && isNote(error.code) ? error.code : 'OFFLINE';
-
-/** 時間をおけば通るかもしれない失敗。ほかは同じことを頼んでも変わらないので、最初からやり直してもらう */
-const PASSING: Note[] = ['OFFLINE', 'UNAVAILABLE', 'SIGN_IN_REQUIRED'];
+import { canRetry, explain } from './client';
+import { type Command, giversOf, type Scene, type StoryEvent, TRAIN_LEAVES_IN } from './story';
 
 const lookAround = () =>
   new Promise((done) => setTimeout(done, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1_300));
@@ -69,6 +49,6 @@ export const perform = (command: Command): Promise<StoryEvent> =>
     (scene) => ({ type: 'finished', scene }),
     (error: unknown) => {
       const note = explain(error);
-      return { type: 'failed', note, retry: PASSING.includes(note) ? command : null };
+      return { type: 'failed', note, retry: canRetry(note) ? command : null };
     },
   );

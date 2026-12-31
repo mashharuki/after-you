@@ -8,7 +8,7 @@ const BOB = 'M-25 54Q-20 34 2 34 27 36 27 66L27 96Q14 98 14 52-4 54-25 54Z';
 
 type Look = { coat: string; skin: string; hair: string };
 
-const LOOKS: Look[] = [
+export const LOOKS: Look[] = [
   { coat: '#fff', skin: '#e8b48c', hair: SHORT },
   { coat: '#f58ab0', skin: '#f3c9a5', hair: BOB },
   { coat: '#fff3d1', skin: '#a86f4b', hair: SHORT },
@@ -16,7 +16,7 @@ const LOOKS: Look[] = [
   { coat: '#fff', skin: '#c98d63', hair: SHORT },
   { coat: '#a98be0', skin: '#e8b48c', hair: BOB },
 ];
-const MY_LOOK: Look = { coat: '#d92b1f', skin: '#f3c9a5', hair: SHORT };
+export const MY_LOOK: Look = { coat: '#d92b1f', skin: '#f3c9a5', hair: SHORT };
 const GHOST_LOOK: Look = { coat: '#8fb0ff', skin: '#dbe6ff', hair: SHORT };
 
 function Body({ look, ink, hairInk }: { look: Look; ink: string; hairInk: string }) {
@@ -56,7 +56,7 @@ const Label = ({ children }: { children: ReactNode }) => (
   </text>
 );
 
-function Customer({
+export function Customer({
   look,
   label,
   ...place
