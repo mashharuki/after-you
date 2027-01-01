@@ -25,7 +25,7 @@ async function keep(request, response) {
   await Promise.all(files.slice(0, Math.max(0, files.length - MOST_FILES)).map((old) => cache.delete(old)));
 }
 
-/** / を開いた人の言語。next.config.ts の redirects と同じく、選んだ言語、ブラウザの言語の順で決める */
+/** / を開いた人の言語。app/route.ts と同じく、選んだ言語、ブラウザの言語の順で決める */
 async function home() {
   const chosen = (await self.cookieStore?.get('lang'))?.value;
   return `/${chosen ?? (navigator.language.startsWith('ja') ? 'ja' : 'en')}`;

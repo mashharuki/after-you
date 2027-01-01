@@ -15,6 +15,7 @@ impl.Bind(ref.component("screen")) {
     owns = [
         impl.glob("apps/web/app/[[]lang[]]/**")
         impl.glob("apps/web/next.config.ts")
+        impl.glob("apps/web/app/route.ts")
     ]
 }
 
@@ -252,7 +253,7 @@ ael.Operation(ref.component("screen"), "choose_language") {
 impl.Bind(ref.component("screen").operation("choose_language")) {
     code = [
         impl.symbol("Header", file = "apps/web/app/[lang]/components/header.tsx")
-        impl.file("apps/web/next.config.ts", purpose = "言語の振り分け")
+        impl.file("apps/web/app/route.ts", purpose = "言語の振り分け")
     ]
 }
 
