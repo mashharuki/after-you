@@ -177,7 +177,10 @@ impl.Bind(ref.requirement("solo_visit")) {
 }
 
 impl.Bind(ref.requirement("no_sign_up_form")) {
-    verified_by = [impl.symbol("nothing_asks_for_a_name_or_an_email")]
+    verified_by = [
+        impl.symbol("nothing_asks_for_a_name_or_an_email")
+        impl.symbol("a_crowded_start_waits_and_still_begins_with_one_press")
+    ]
 }
 
 impl.Bind(ref.requirement("story_starts_by_yielding")) {
@@ -314,6 +317,7 @@ impl.Bind(ref.requirement("post_waiting_offer")) {
 impl.Bind(ref.requirement("find_offers_by_place")) {
     verified_by = [
         impl.symbol("a_station_name_finds_open_offers_soonest_first")
+        impl.symbol("a_quick_search_is_not_replaced_by_the_opening_list")
         impl.symbol("test_offers_are_found_by_place_soonest_first")
     ]
 }

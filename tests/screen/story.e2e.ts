@@ -76,6 +76,28 @@ test('trying again after a lost answer saves the thanks only once', async ({ app
   await numbers(browser, 20, '0.50 USDC');
 });
 
+test('a crowded start waits and still begins with one press', async ({ app, screen, browser }) => {
+  await app.open('/en');
+  let refused = 0;
+  await browser.route('**/auth/sign-up/email', async (route) => {
+    if (route.request.method !== 'POST' || refused === 2) return route.continue();
+    refused += 1;
+    await route.fulfill({
+      status: 429,
+      headers: {
+        'access-control-allow-origin': new URL(app.baseUrl).origin,
+        'access-control-allow-credentials': 'true',
+        'access-control-expose-headers': 'retry-after',
+        'retry-after': '1',
+      },
+      json: { code: 'over_request_rate_limit', message: 'Too many password checks are running.' },
+    });
+  });
+  await press(screen, COFFEE);
+  await expect(screen.getByRole('heading', 'You left 0.50 USDC for a later you.')).toBeVisible({ timeout: 12_000 });
+  expect(refused).toBe(2);
+});
+
 test('topping up is always refused', async ({ app, screen, browser }) => {
   await giveWay(app, screen);
   await press(screen, 'On to a busy day');

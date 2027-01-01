@@ -44,7 +44,10 @@ export function Market({ lang }: { lang: Lang }) {
     if (event.type === 'finished' && turn.current === asked) dispatch(event);
   };
 
-  const arrive = useEffectEvent(() => glance({ do: 'look' }));
+  const arrive = useEffectEvent(() => {
+    // 確かめている間に何か押した人には、その結果を見せ続ける
+    if (turn.current === 0) glance({ do: 'look' });
+  });
   useEffect(() => {
     // はじめての人は、最初に押すまでゲストにしない
     isNewcomer().then(

@@ -120,6 +120,24 @@ test('a station name finds open offers soonest first', async ({ app, screen, bro
   await expect(cards(browser)).toHaveText([/About 1\.0km/, /About 1\.0km/]);
 });
 
+test('a quick search is not replaced by the opening list', async ({ app, screen, browser }) => {
+  await app.open('/en');
+  await press(screen, 'After you. “You can do this, me.”');
+  await heading(screen, 'You left 0.50 USDC for a later you.');
+  // 前に来た人かどうかの確認だけを遅らせ、その前に「探す」を押す
+  let first = true;
+  await browser.route('**/auth/get-session*', async (route) => {
+    const slow = first;
+    first = false;
+    if (slow) await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await search(app, screen, 'Ueno Zoo');
+  await expect(cards(browser)).toHaveCount(1);
+  await new Promise((done) => setTimeout(done, 2_500)); // 遅れた一覧が届いても、変わらない
+  await expect(cards(browser)).toHaveCount(1);
+});
+
 test('one tap narrows the offers by kind', async ({ app, screen, browser }) => {
   await (await someoneElse(app)).offer({ spot: 'narita', kind: 'counter', line: 'Bakery' });
   await (await someoneElse(app)).offer({ spot: 'narita', kind: 'facility', line: 'Security' });

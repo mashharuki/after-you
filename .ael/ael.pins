@@ -33,6 +33,10 @@
           "signature_hash": "8f0185f82d7971ce58e6b50bdc277537f5c9bb53a02d23863e2bb182adc2414b",
           "body_hash": "e329effd3e2277b3801a2acac9625ca58857e75501b78e5d441cbe70a19be8f2"
         },
+        "tests::screen::market.e2e::a_quick_search_is_not_replaced_by_the_opening_list": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "1918bf606d41f738d166dc5ae8f22b2d2594128ff11fdc6dd1b06c2587f1ff44"
+        },
         "tests::screen::market.e2e::a_station_name_finds_open_offers_soonest_first": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "90530173360abaadbde1dfb75f1633b973347895a61b06615eb20c0e8a999a09"
@@ -98,6 +102,10 @@
     },
     "requirement.no_sign_up_form": {
       "verifier_symbols": {
+        "tests::screen::story.e2e::a_crowded_start_waits_and_still_begins_with_one_press": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "199afa2d97d58f539f305a26cc57c727b20868b05f353e8f35912730f7e2cf56"
+        },
         "tests::screen::story.e2e::nothing_asks_for_a_name_or_an_email": {
           "file": "tests/screen/story.e2e.ts",
           "body_hash": "ad7948987960c83b753734d87d7314ae82ab0d8a007471d149017ec41c49f9e7"
