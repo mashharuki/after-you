@@ -45,31 +45,11 @@
     transform 1.1s cubic-bezier(0.5, 0, 0.2, 1),
     opacity 0.7s;
 }
-.person[data-state="stepsAside"] {
-  opacity: 0.25;
-}
 .head {
   transition: transform 0.3s;
 }
 .person[data-state="turns"] .head {
   transform: scaleX(-1);
-}
-.ghost {
-  animation: appear 0.7s both;
-  transition:
-    transform 1.1s cubic-bezier(0.5, 0, 0.2, 1),
-    opacity 0.7s;
-}
-.ghost[data-state="arrived"] {
-  animation: none;
-  opacity: 0;
-  transform: translateY(-60px);
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
 }
 .label {
   fill: #201a33;
@@ -90,6 +70,22 @@
   font-weight: 700;
   text-wrap: balance;
   word-break: auto-phrase;
+}
+.bubble .spoken {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pastSelf {
+  flex: none;
+  height: 76px;
+  animation: appear 0.7s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
 .bubble small {
   display: block;
@@ -189,7 +185,7 @@
 @media (prefers-reduced-motion: reduce) {
   .person,
   .head,
-  .ghost {
+  .pastSelf {
     animation: none;
     transition: none;
   }

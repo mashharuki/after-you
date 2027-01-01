@@ -158,7 +158,7 @@ test('past self pays in the market with the message left behind', async ({ app, 
   await search(app, screen, 'Ueno Zoo');
   await expect(cards(browser)).toHaveCount(1); // 前に来た人には、探す前から全部の条件が並んでいる
   await cards(browser).tap();
-  await expect(screen.getByText('You, just now: pays 0.50 USDC.')).toBeVisible();
+  await expect(screen.getByText('Your earlier self: pays 0.50 USDC.')).toBeVisible();
   await expect(screen.getByText('The trial USDC from the app pays 1.00 USDC.')).toBeVisible();
   await expect(screen.getByText(/“You can do this, me\.”/)).toBeVisible();
 });

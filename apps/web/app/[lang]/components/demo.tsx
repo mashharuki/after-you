@@ -12,7 +12,7 @@ import { tell } from '@/lib/tell';
 import css from '../css/demo.module.css';
 import { Footer } from './footer';
 import { Header } from './header';
-import { Queue } from './queue';
+import { PastSelf, Queue } from './queue';
 
 type Action = [label: string, act: () => void];
 
@@ -94,9 +94,12 @@ export function Demo({ lang }: { lang: Lang }) {
           <p className={css.note}>{copy.notes[note]}</p>
         ) : (
           said && (
-            <p>
-              {said.quote}
-              <small>{said.from}</small>
+            <p className={css.spoken}>
+              {'givers' in scene && <PastSelf paying={scene.phase === 'met'} />}
+              <span>
+                {said.quote}
+                <small>{said.from}</small>
+              </span>
             </p>
           )
         )}

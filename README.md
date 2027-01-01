@@ -1,12 +1,12 @@
 # After You
 
-Give up your place in line now, and your past self lets you go first later.
+Give up your place in line now, and later your past self pays someone to let you go first.
 
 A hackathon entry for AWS Builder Center "Amplify Your Ideas". Work in progress.
 
 ## What works
 
-Open the page alone on a day without a hurry. Let the last person in line go first, leave a short message, and 0.50 USDC is saved for a later you. Then a busy day comes: press "I’m in a hurry" (急いでいます), and the person who steps aside is your past self, who repeats the message and pays the 0.50 USDC.
+Open the page alone on a day without a hurry. Let the last person in line go first, leave a short message, and 0.50 USDC is saved for a later you. Then a busy day comes: press "I’m in a hurry" (急いでいます), and someone ahead lets you go first. Your past self appears below the line, repeats the message and pays that person the 0.50 USDC.
 
 All USDC in the app is for trial. It is a number in the database, not a token on a blockchain, and it has no value. It cannot be bought: the "Top up USDC" button always refuses, because only people who let someone go first can save it.
 

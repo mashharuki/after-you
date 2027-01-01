@@ -7,7 +7,7 @@ const numbers = (browser: Browser, wait: number, saved: string) =>
   expect(browser.locator('dd')).toHaveText([`${wait} min`, saved]);
 
 const COFFEE = 'After you. “I got to enjoy my coffee.”';
-const PAST_SELF = 'The person ahead of you was you, just now.';
+const PAST_SELF = 'The person ahead lets you go first. Your past self pays the thanks.';
 
 async function giveWay(app: App, screen: Screen) {
   await app.open('/en');
@@ -34,13 +34,19 @@ test('giving up a place saves all the thanks', async ({ app, screen, browser }) 
 test('the first visit ends with the past self paying', async ({ app, screen, browser }) => {
   await meetPastSelf(app, screen);
   await expect(screen.getByText(/“I got to enjoy my coffee\.”/)).toBeVisible();
-  await expect(screen.getByText('The thanks are paid: 0.50 USDC from you, just now.')).toBeVisible();
+  await expect(screen.getByText(/^The 0\.50 USDC you saved by letting someone go first/)).toBeVisible();
   await press(screen, 'Thanks, I’ll go ahead');
   await heading(screen, 'You’ll make it. Your wait went from 10 to 2 minutes.');
   await numbers(browser, 2, '0.00 USDC');
   await expect(screen.getByText(/^Number 2 in line, who was not in a hurry, swapped with you today/)).toBeVisible();
   await press(screen, 'Find someone who can wait, by station or place');
   await expect(browser).toHaveURL('/en/offers');
+});
+
+test('the past self pays from outside the line', async ({ app, screen, browser }) => {
+  await meetPastSelf(app, screen);
+  await expect(browser.locator('[role="img"] text')).toHaveText(['Lets you go first', 'You']);
+  await expect(screen.getByText('Your earlier self: the message you left for a later you')).toBeVisible();
 });
 
 test('leaving the story halfway keeps the saved USDC', async ({ app, screen, browser }) => {
@@ -51,7 +57,7 @@ test('leaving the story halfway keeps the saved USDC', async ({ app, screen, bro
   const offers = browser.locator('li button');
   await expect(offers).toHaveCount(1);
   await offers.tap();
-  await expect(screen.getByText('You, just now: pays 0.50 USDC.')).toBeVisible();
+  await expect(screen.getByText('Your earlier self: pays 0.50 USDC.')).toBeVisible();
   await expect(screen.getByRole('button', 'Ask on these terms')).toBeVisible();
 });
 

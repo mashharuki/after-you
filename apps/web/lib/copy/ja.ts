@@ -56,7 +56,7 @@ const words: Record<Signs['word'], string> = {
 function self(when: When) {
   switch (when.unit) {
     case 'now':
-      return 'さっきのあなた';
+      return 'ゆずったときのあなた';
     case 'today':
       return '今日のあなた';
     case 'yesterday':
@@ -112,8 +112,9 @@ export const ja = {
   },
   searching: { title: 'だれかが、振り向きました。', sub: 'ゆずってくれる人を探しています。' },
   met: {
-    title: (who: When) => `前に並んでいたのは、${self(who)}。`,
-    sub: (givers: Giver[]) => `${paying(givers)}払ってくれます。`,
+    title: '前の人がゆずります。お礼を払うのは、あの日のあなた。',
+    sub: (amount: number) => `あなたがだれかにゆずって貯めた ${usdc(amount)} が、この人へのお礼になります。`,
+    yielder: 'ゆずってくれる人',
   },
   arrived: {
     title: (was: number, now: number) =>
@@ -126,8 +127,8 @@ export const ja = {
     sub: 'だれかにゆずると貯まります。急いでいない日から、もう一度どうぞ。',
   },
   gift: {
-    withMessage: (who: When) => `${self(who)}が、だれかにゆずったときに残した伝言です`,
-    silent: (who: When) => `${self(who)}が、だれかにゆずって貯めた USDC です`,
+    withMessage: (who: When) => `${self(who)}が、いつかの自分に残した伝言です`,
+    silent: (who: When) => `${self(who)}が、いつかの自分に残した USDC です`,
   },
   market: {
     open: '駅や施設で、待てる人を探す',

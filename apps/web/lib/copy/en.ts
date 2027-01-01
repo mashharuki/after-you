@@ -6,7 +6,7 @@ const ago = (count: number, unit: string) => `${count} ${unit}${count === 1 ? ''
 function self(when: When) {
   switch (when.unit) {
     case 'now':
-      return 'you, just now';
+      return 'your earlier self';
     case 'today':
       return 'you, earlier today';
     case 'yesterday':
@@ -80,8 +80,9 @@ export const en: Copy = {
   },
   searching: { title: 'Someone turned around.', sub: 'Looking for someone who can let you go first.' },
   met: {
-    title: (who) => `The person ahead of you was ${self(who)}.`,
-    sub: (givers) => `The thanks are paid: ${each(givers)}.`,
+    title: 'The person ahead lets you go first. Your past self pays the thanks.',
+    sub: (amount) => `The ${usdc(amount)} you saved by letting someone go first will go to this person.`,
+    yielder: 'Lets you go first',
   },
   arrived: {
     title: (was, now) =>
@@ -94,8 +95,8 @@ export const en: Copy = {
     sub: 'Let someone go first to save some. Start again from a day without a hurry.',
   },
   gift: {
-    withMessage: (who) => `${capital(self(who))}: the message you left when you gave up your place`,
-    silent: (who) => `${capital(self(who))}: USDC you saved by giving up your place`,
+    withMessage: (who) => `${capital(self(who))}: the message you left for a later you`,
+    silent: (who) => `${capital(self(who))}: USDC you left for a later you`,
   },
   market: {
     open: 'Find someone who can wait, by station or place',

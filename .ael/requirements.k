@@ -35,8 +35,8 @@ ael.Requirement("yield_pays_back") {
 
 ael.Requirement("past_self_appears") {
     title = "Past self appears"
-    statement = "On a later busy day the past self stands in line, repeats the message left behind and pays the USDC."
-    description = "急ぐ日に過去の自分が列に現れ、残した一言を話して USDC を払う"
+    statement = "On a later busy day someone in line gives up the place, and the past self, shown outside the line, repeats the message left behind and pays the USDC."
+    description = "急ぐ日に列の人がゆずり、列の外に現れた過去の自分が、残した一言を話して USDC を払う"
     rationale = "設計09 足したもの1"
 }
 
@@ -199,6 +199,7 @@ impl.Bind(ref.requirement("yield_pays_back")) {
 
 impl.Bind(ref.requirement("past_self_appears")) {
     verified_by = [
+        impl.symbol("the_past_self_pays_from_outside_the_line")
         impl.symbol("the_first_visit_ends_with_the_past_self_paying")
         impl.symbol("test_the_first_visit_meets_the_past_self")
     ]

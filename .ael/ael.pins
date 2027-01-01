@@ -47,7 +47,7 @@
         },
         "tests::screen::story.e2e::the_first_visit_ends_with_the_past_self_paying": {
           "file": "tests/screen/story.e2e.ts",
-          "body_hash": "3ea6eb64f88a43ade265e9976263cbcdf9cf2f84d4d84dab93cfa0c9c6b04c38"
+          "body_hash": "4b33e4a9aa403636d79f7d965ac852902a1967663c5413a5116177857c798cea"
         },
         "tests::screen::story.e2e::the_screen_says_the_other_people_are_simulated": {
           "file": "tests/screen/story.e2e.ts",
@@ -126,7 +126,11 @@
         },
         "tests::screen::story.e2e::the_first_visit_ends_with_the_past_self_paying": {
           "file": "tests/screen/story.e2e.ts",
-          "body_hash": "3ea6eb64f88a43ade265e9976263cbcdf9cf2f84d4d84dab93cfa0c9c6b04c38"
+          "body_hash": "4b33e4a9aa403636d79f7d965ac852902a1967663c5413a5116177857c798cea"
+        },
+        "tests::screen::story.e2e::the_past_self_pays_from_outside_the_line": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "b8cd33f1723629e1ee630ea52407c71df198db7502cc67a4ce8b622f9671e182"
         }
       }
     },
@@ -144,11 +148,11 @@
         },
         "tests::screen::market.e2e::past_self_pays_in_the_market_with_the_message_left_behind": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "6fadf97bafc032f4f9bd7b352c73c0bf890cef916b1880f560345d84f1d07073"
+          "body_hash": "c36251f8f47e6448bc914a7d802844f4fbbd89d129941ae5548dd3bb50139297"
         },
         "tests::screen::story.e2e::leaving_the_story_halfway_keeps_the_saved_usdc": {
           "file": "tests/screen/story.e2e.ts",
-          "body_hash": "4672d71528dd085325f78351b4a6be31ace4fea721573438071d84c2c8d97c07"
+          "body_hash": "8e7bdfb7abcec5a1c6bcf10b1591ca69040158d952a8c458dc7c6ed32ad44679"
         }
       }
     },
@@ -208,7 +212,7 @@
         },
         "tests::screen::story.e2e::the_first_visit_ends_with_the_past_self_paying": {
           "file": "tests/screen/story.e2e.ts",
-          "body_hash": "3ea6eb64f88a43ade265e9976263cbcdf9cf2f84d4d84dab93cfa0c9c6b04c38"
+          "body_hash": "4b33e4a9aa403636d79f7d965ac852902a1967663c5413a5116177857c798cea"
         }
       }
     },
@@ -221,7 +225,7 @@
         },
         "tests::screen::story.e2e::the_first_visit_ends_with_the_past_self_paying": {
           "file": "tests/screen/story.e2e.ts",
-          "body_hash": "3ea6eb64f88a43ade265e9976263cbcdf9cf2f84d4d84dab93cfa0c9c6b04c38"
+          "body_hash": "4b33e4a9aa403636d79f7d965ac852902a1967663c5413a5116177857c798cea"
         }
       }
     },
@@ -293,7 +297,7 @@
         },
         "tests::screen::language.e2e::the_whole_story_works_in_japanese": {
           "file": "tests/screen/language.e2e.ts",
-          "body_hash": "254127b8a0becb8c0bc47fe8f8cd1f56cab616be091d384b42742cc4ae0d26ae"
+          "body_hash": "2562346d85bd2979a5637679ebc9665c4f17bd6bebe9ff3ced54bd309545c150"
         },
         "tests::screen::market.e2e::the_market_fits_a_phone_in_both_languages": {
           "file": "tests/screen/market.e2e.ts",

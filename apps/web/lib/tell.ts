@@ -21,8 +21,9 @@ export function tell(scene: Scene, copy: Copy): Told {
       };
     }
     case 'met': {
-      const [first] = scene.givers;
-      return { title: copy.met.title(first.when), sub: copy.met.sub(scene.givers), said: saidBy(first, copy) };
+      const { givers } = scene;
+      const amount = givers.reduce((sum, giver) => sum + giver.amount, 0);
+      return { title: copy.met.title, sub: copy.met.sub(amount), said: saidBy(givers[0], copy) };
     }
     case 'arrived': {
       const { before, after, givers } = scene;
