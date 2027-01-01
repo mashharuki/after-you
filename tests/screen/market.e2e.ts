@@ -306,6 +306,37 @@ test('a press counts while the screen checks for news', async ({ app, screen, br
   await heading(screen, 'You swapped places.');
 });
 
+/** 取り消しの返事が遅いときに、待たずに「戻る」まで押す */
+async function cancelAndGoBack(app: App, screen: Screen, browser: Browser, answer: 'slow' | 'lost') {
+  await search(app, screen, 'Skytree');
+  await cards(browser).tap();
+  await askWithSigns(screen);
+  await heading(screen, 'It’s a match.');
+  await browser.route('**/api/v1/offers/*/cancel', async (route) => {
+    await new Promise((done) => setTimeout(done, 1_000));
+    await (answer === 'slow' ? route.continue() : route.abort());
+  });
+  await browser.evaluate(async () => {
+    for (const label of ['Cancel', 'Back to search']) {
+      [...document.querySelectorAll('button')].find((button) => button.textContent === label)?.click();
+      await new Promise((done) => setTimeout(done, 200));
+    }
+    return null;
+  });
+}
+
+test('going back counts while the screen waits for an answer', async ({ app, screen, browser }) => {
+  await cancelAndGoBack(app, screen, browser, 'slow');
+  await heading(screen, 'Find someone who can wait.');
+  await expect(screen.getByRole('button', 'See how your last swap ended')).toBeVisible();
+});
+
+test('going back does not hide a failed cancellation', async ({ app, screen, browser }) => {
+  await cancelAndGoBack(app, screen, browser, 'lost');
+  await expect(screen.getByRole('button', 'Try again')).toBeVisible();
+  await heading(screen, 'It’s a match.');
+});
+
 test('the market fits a phone in both languages', async ({ app, screen, browser }) => {
   const fits = async () =>
     expect(await browser.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);

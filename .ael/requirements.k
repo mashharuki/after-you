@@ -295,6 +295,8 @@ impl.Bind(ref.requirement("way_out")) {
         impl.symbol("starting_over_after_a_lost_answer_hides_the_old_usdc")
         impl.symbol("the_page_opens_offline_and_recovers")
         impl.symbol("a_press_counts_while_the_screen_checks_for_news")
+        impl.symbol("going_back_counts_while_the_screen_waits_for_an_answer")
+        impl.symbol("going_back_does_not_hide_a_failed_cancellation")
         impl.symbol("a_refused_form_brings_the_reason_into_view")
         impl.symbol("taking_an_offer_down_never_drops_an_unseen_match")
         impl.symbol("test_withdrawing_never_drops_a_match_you_have_not_seen")

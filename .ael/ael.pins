@@ -320,6 +320,14 @@
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "9096903e4735831a975357489dd5345ebe22d8007b2a19323a342e8cb8cd30fa"
         },
+        "tests::screen::market.e2e::going_back_counts_while_the_screen_waits_for_an_answer": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "7ad982338e3d08067014f40bbe19178fae035ff3dabebb15a4d2a98aded2fe08"
+        },
+        "tests::screen::market.e2e::going_back_does_not_hide_a_failed_cancellation": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "cd84fa420e8096e5514b5b368164f297642310e0d2171834a3a4106448340d10"
+        },
         "tests::screen::market.e2e::taking_an_offer_down_never_drops_an_unseen_match": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "2cd9c354abfe0ecd40e6db08a3be0c20164034dcde19e91fd54da669b8e06ba0"

@@ -67,6 +67,19 @@ export function Market({ lang }: { lang: Lang }) {
     }
   }, [inside]);
 
+  // 返事を待つ間に「戻る」を押したら、終わってから戻る。断られた理由や、新しく開いた結果は先に見せる
+  const backFrom = useRef<View['at']>(null);
+  const back = () => {
+    if (busy) backFrom.current = view.at;
+    else history.back();
+  };
+  useEffect(() => {
+    if (status.kind === 'busy') return;
+    const settled = status.kind === 'ready' && !status.note && backFrom.current === view.at;
+    backFrom.current = null;
+    if (settled) history.back();
+  }, [status, view.at]);
+
   const seen = useRef(view.at);
   useEffect(() => {
     if (seen.current === view.at) return;
@@ -131,7 +144,7 @@ export function Market({ lang }: { lang: Lang }) {
         {view.at === 'post' && <OfferForm tools={tools} spots={view.spots} />}
         {view.at === 'deal' && deal && <DealView tools={tools} deal={deal} />}
         {inside && (
-          <button type="button" className={base.link} onClick={() => busy || history.back()}>
+          <button type="button" className={base.link} onClick={back}>
             {copy.market.back}
           </button>
         )}
