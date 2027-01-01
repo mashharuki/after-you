@@ -60,7 +60,11 @@ export function Market({ lang }: { lang: Lang }) {
   const inside = view.at !== 'search';
   useEffect(() => {
     if (inside && !history.state?.inside) history.pushState({ ...history.state, inside: true }, '');
-    if (!inside && history.state?.inside) history.back();
+    if (!inside && history.state?.inside) {
+      // 戻る動きは遅れて起きる。先に印を外し、開発モードで2回走っても1つしか戻らないようにする
+      history.replaceState({ ...history.state, inside: false }, '');
+      history.back();
+    }
   }, [inside]);
 
   const seen = useRef(view.at);
