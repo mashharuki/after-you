@@ -273,6 +273,7 @@ impl.Bind(ref.requirement("two_languages")) {
 
 impl.Bind(ref.requirement("installable")) {
     verified_by = [
+        impl.symbol("reopening_an_installed_page_asks_for_it_as_a_page")
         impl.symbol("the_page_opens_offline_and_recovers")
         impl.symbol("opening_offline_keeps_the_chosen_language")
         impl.symbol("each_language_has_a_manifest_whose_icons_exist")

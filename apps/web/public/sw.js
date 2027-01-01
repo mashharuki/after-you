@@ -7,10 +7,14 @@ self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) =>
   event.waitUntil(
-    caches
-      .keys()
-      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
-      .then(() => self.clients.claim()),
+    Promise.all([
+      // 画面はブラウザ自身に取りに行かせる。ここから fetch すると Amplify が画面を開く通信と見なさず、
+      // 新しい版を出しても、開き直した人が前の版に留まり続ける
+      self.registration.navigationPreload?.enable(),
+      caches
+        .keys()
+        .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)))),
+    ]).then(() => self.clients.claim()),
   ),
 );
 
@@ -33,7 +37,7 @@ async function home() {
 
 async function page(event) {
   try {
-    const response = await fetch(event.request);
+    const response = (await event.preloadResponse) ?? (await fetch(event.request));
     event.waitUntil(keep(event.request, response.clone()));
     return response;
   } catch {

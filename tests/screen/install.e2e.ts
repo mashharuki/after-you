@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -14,6 +16,31 @@ test('the page opens offline and recovers', async ({ app, browser, screen }) => 
   await browser.setNetwork('online');
   await screen.getByRole('button', 'Try again').tap();
   await expect(screen.getByRole('heading', 'You left 0.50 USDC for a later you.')).toBeVisible();
+});
+
+// Amplify は、画面を開く通信（dest が document）だけを新しい版へ移す。Service Worker が代わりに送ると、前の版に留まる
+test('reopening an installed page asks for it as a page', async ({ app, browser, screen }) => {
+  const asked: unknown[] = [];
+  const between = createServer(async (req, res) => {
+    if (req.url === '/en') asked.push(req.headers['sec-fetch-dest']);
+    const answer = await fetch(new URL(req.url ?? '/', app.baseUrl));
+    res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? '' });
+    res.end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise<void>((done) => between.listen(0, 'localhost', done));
+  try {
+    await browser.goto(`http://localhost:${(between.address() as AddressInfo).port}/en`);
+    const ready = () => browser.evaluate(async () => Boolean(navigator.serviceWorker.controller));
+    await expect.poll(ready).toBe(true);
+    await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);
+    asked.length = 0;
+    await browser.reload();
+    await expect(screen.getByRole('button', GIVE_WAY)).toBeVisible();
+    expect(asked[0]).toBe('document'); // 続く1回は、オフライン用の保存
+  } finally {
+    between.closeAllConnections();
+    between.close();
+  }
 });
 
 test('opening offline keeps the chosen language', async ({ app, browser, screen }) => {
