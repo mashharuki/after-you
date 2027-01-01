@@ -14,6 +14,7 @@ ael.Component("screen") {
 impl.Bind(ref.component("screen")) {
     owns = [
         impl.glob("apps/web/app/[[]lang[]]/**")
+        impl.glob("apps/web/lib/chime.ts")
         impl.glob("apps/web/next.config.ts")
         impl.glob("apps/web/app/route.ts")
     ]
@@ -533,6 +534,21 @@ ael.Operation(ref.component("screen"), "show_deal") {
 impl.Bind(ref.component("screen").operation("show_deal")) {
     code = [
         impl.symbol("DealView", file = "apps/web/app/[lang]/components/deal.tsx")
+    ]
+}
+
+ael.Operation(ref.component("screen"), "wait_for_news") {
+    title = "Wait for news"
+    statement = "Checks the deal every few seconds while the waiting screen is in view, and shows a change with a sound."
+    description = "待つ画面を見ている間だけ様子を見に行き、変わったら見出しと音で知らせる"
+    satisfies = [
+        ref.requirement("news_comes_by_itself")
+    ]
+}
+impl.Bind(ref.component("screen").operation("wait_for_news")) {
+    code = [
+        impl.symbol("Market", file = "apps/web/app/[lang]/components/market.tsx")
+        impl.symbol("chime", file = "apps/web/lib/chime.ts")
     ]
 }
 

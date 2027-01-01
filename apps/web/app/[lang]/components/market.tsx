@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
+import { chime, readyToChime } from '@/lib/chime';
 import { COPIES } from '@/lib/copy';
 import { isNewcomer } from '@/lib/guest';
 import type { Lang } from '@/lib/lang';
@@ -17,6 +18,9 @@ import { OfferForm } from './offer-form';
 import { OfferSearch } from './offer-search';
 import { Press, type Tools } from './press';
 
+/** 相手を待つ間、様子を見に行く間隔 */
+const LOOK_EVERY = 5_000;
+
 export function Market({ lang }: { lang: Lang }) {
   const copy = COPIES[lang];
   const [market, dispatch] = useReducer(reduceMarket, OPENING);
@@ -29,6 +33,7 @@ export function Market({ lang }: { lang: Lang }) {
   const run = async (command: Trade) => {
     if (busy) return;
     turn.current += 1;
+    if (command.do === 'post' || command.do === 'ask' || command.do === 'refresh') readyToChime();
     dispatch({ type: 'started', trade: command });
     dispatch(await trade(command));
   };
@@ -83,13 +88,15 @@ export function Market({ lang }: { lang: Lang }) {
     if (settled) history.back();
   }, [status, view.at]);
 
-  const seen = useRef(view.at);
+  // 約束が進んだときも、下の方を見ている人に見出しから見せる
+  const scene = view.at === 'deal' ? `deal ${deal?.status}` : view.at;
+  const seen = useRef(scene);
   useEffect(() => {
-    if (seen.current === view.at) return;
-    seen.current = view.at;
+    if (seen.current === scene) return;
+    seen.current = scene;
     window.scrollTo(0, 0);
     top.current?.focus({ preventScroll: true });
-  }, [view.at]);
+  }, [scene]);
 
   // 長いフォームの下で押した人にも、断られた理由が見えるようにする
   const notice = useRef<HTMLDivElement>(null);
@@ -102,14 +109,40 @@ export function Market({ lang }: { lang: Lang }) {
     open({ at: 'search' });
     glance({ do: 'search', ...search }); // 戻ったときに、もう選べない条件を残さない
   });
-  // 一定の間隔では問い合わせない。画面を開き直したときだけ、相手の動きを見に行く
-  const comeBack = useEffectEvent(() => {
-    if (document.visibilityState === 'visible' && view.at === 'deal' && !busy && isLive(deal))
-      glance({ do: 'refresh' });
+  const looking = useRef(false);
+  /** 相手の動きを見に行く。変わっていなければ何もせず、注意書きと「もう一度」を残す */
+  const lookForNews = useEffectEvent(async () => {
+    if (document.visibilityState !== 'visible' || view.at !== 'deal' || busy || !isLive(deal) || looking.current)
+      return;
+    looking.current = true;
+    const asked = turn.current;
+    const event = await trade({ do: 'refresh' });
+    looking.current = false;
+    if (event.type !== 'finished' || turn.current !== asked) return;
+    const now = event.changes.deal;
+    if (JSON.stringify(now) === JSON.stringify(deal)) return;
+    dispatch(event);
+    if (now?.status !== deal?.status) chime();
   });
+  // 無料枠を使い切らないよう、問い合わせるのは相手を待つ画面を見ている間だけ。期限が過ぎたら、一度確かめて終わる
+  const waitingUntil = view.at === 'deal' && deal && isLive(deal) && !deal.offer.simulated ? deal.offer.until : null;
+  useEffect(() => {
+    if (!waitingUntil) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const wait = () => {
+      if (stopped || Date.now() >= Date.parse(waitingUntil)) return;
+      timer = setTimeout(() => lookForNews().finally(wait), LOOK_EVERY);
+    };
+    wait();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [waitingUntil]);
   useEffect(() => {
     const onLeave = () => leave();
-    const onComeBack = () => comeBack();
+    const onComeBack = () => lookForNews();
     window.addEventListener('popstate', onLeave);
     document.addEventListener('visibilitychange', onComeBack);
     return () => {
@@ -136,6 +169,7 @@ export function Market({ lang }: { lang: Lang }) {
             market={market}
             open={(offer) => open({ at: 'detail', offer })}
             resume={() => {
+              readyToChime();
               open({ at: 'deal' });
               glance({ do: 'refresh' });
             }}

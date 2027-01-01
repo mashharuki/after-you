@@ -64,6 +64,10 @@ async function enterCode(screen: Screen, code: string) {
   await screen.getByLabel(/^The 4-digit number/).fill(code);
   await press(screen, 'Confirm the swap');
 }
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** 押さずに待つ。画面は数秒おきに様子を見に行く */
+const newsArrives = (screen: Screen, name: string) =>
+  expect(screen.getByRole('heading', name)).toBeVisible({ timeout: 12_000 });
 const cards = (browser: Browser) => browser.locator('li button');
 
 async function search(app: App, screen: Screen, place: string) {
@@ -79,6 +83,10 @@ async function askOnTerms(screen: Screen) {
 
 async function sendOffer(app: App, screen: Screen, place: string, line: string, chooseThanks: () => Promise<void>) {
   await app.open('/en/offers');
+  await fillOffer(screen, place, line, chooseThanks);
+}
+
+async function fillOffer(screen: Screen, place: string, line: string, chooseThanks: () => Promise<void>) {
   await press(screen, 'I can wait: post an offer');
   await screen.getByLabel('Place').selectOption(place);
   await screen.getByLabel('Kind of line').selectOption('Platforms');
@@ -104,6 +112,67 @@ test('a person who can wait posts an offer', async ({ app, screen }) => {
   await press(screen, 'Check for news');
   await heading(screen, 'It’s a match.');
   await expect(screen.getByText('Yellow bag')).toBeVisible();
+});
+
+test('a match shows up with a sound and no press', async ({ app, screen, browser }) => {
+  await app.open('/en/offers');
+  await browser.evaluate(() => {
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (when) {
+      document.body.dataset.sounds = String(Number(document.body.dataset.sounds ?? 0) + 1);
+      start.call(this, when);
+    };
+    return null;
+  });
+  await fillOffer(screen, 'Ikebukuro Station', 'Car 1', () => press(screen, '0.50'));
+  await heading(screen, 'Your offer is up.');
+  const sounds = () => browser.evaluate(() => Number(document.body.dataset.sounds ?? 0));
+  expect(await sounds()).toBe(0);
+  await browser.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+    return null;
+  });
+  await (await someoneElse(app)).takeAt('Ikebukuro');
+  await newsArrives(screen, 'It’s a match.');
+  expect(await sounds()).toBeGreaterThan(0);
+  expect(await browser.evaluate(() => scrollY)).toBe(0);
+});
+
+test('the screen checks only while someone is looking and time is left', async ({ app, screen, browser }) => {
+  let checks = 0;
+  let until: string | undefined;
+  await browser.route('**/api/v1/deal', async (route) => {
+    checks += 1;
+    await route.continue();
+  });
+  await browser.route('**/api/v1/offers', async (route) => {
+    if (!until) return route.continue();
+    const answer = await route.fetch();
+    const deal = (await answer.json()) as { offer: object };
+    await route.fulfill({ status: 201, json: { ...deal, offer: { ...deal.offer, until } } });
+  });
+  const look = (state: string) =>
+    browser.evaluate((now) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return null;
+    }, state);
+  await postOffer(app, screen, 'Shinjuku Station', () => press(screen, '0.50'));
+  await look('hidden');
+  await pause(500);
+  checks = 0;
+  await pause(7_000);
+  expect(checks).toBe(0);
+  await look('visible');
+  await expect.poll(() => checks).toBeGreaterThan(0);
+  await press(screen, 'Take the offer down');
+  await heading(screen, 'This swap is off.');
+
+  until = new Date(Date.now() - 60_000).toISOString();
+  await postOffer(app, screen, 'Shinjuku Station', () => press(screen, '0.50'));
+  checks = 0;
+  await pause(7_000);
+  expect(checks).toBe(0);
 });
 
 test('a station name finds open offers soonest first', async ({ app, screen, browser }) => {
@@ -239,8 +308,7 @@ test('the payer shows a number and the thanks move when it is entered', async ({
   const code = await shownCode(screen, browser);
   expect(await other.deal()).toMatchObject({ status: 'matched', wallet: { saved: 0 }, match: { code: null } });
   expect(await other.enter(code)).toMatchObject({ status: 'done', wallet: { saved: 500_000, trial: 1_000_000 } });
-  await press(screen, 'Check for news');
-  await heading(screen, 'The swap is confirmed.');
+  await newsArrives(screen, 'The swap is confirmed.');
   await expect(browser.locator('dd')).toHaveText(['10 min', '0.50 USDC', /\d:\d\d/, '0.00 USDC', '0.50 USDC']);
 });
 
@@ -253,6 +321,10 @@ test('a wrong number moves nothing and tells how many tries are left', async ({ 
   await expect(screen.getByText(/^That number did not work/)).toBeVisible();
   await expect(screen.getByText('4 tries left with this number.')).toBeVisible();
   await expect(screen.getByLabel(/^The 4-digit number/)).toHaveValue('');
+  await screen.getByLabel(/^The 4-digit number/).fill('12');
+  await pause(7_000); // 裏で様子を見に行っても、注意書きと打ちかけの番号は消えない
+  await expect(screen.getByText(/^That number did not work/)).toBeVisible();
+  await expect(screen.getByLabel(/^The 4-digit number/)).toHaveValue('12');
   expect(await other.deal()).toMatchObject({ status: 'matched' });
   await enterCode(screen, match?.code ?? '');
   await heading(screen, 'The swap is confirmed.');
@@ -289,10 +361,13 @@ test('cancelling a match returns the USDC', async ({ app, screen, browser }) => 
   await heading(screen, 'The swap is confirmed.');
 });
 
-test('taking an offer down never drops an unseen match', async ({ app, screen }) => {
+test('taking an offer down never drops an unseen match', async ({ app, screen, browser }) => {
   await postOffer(app, screen, 'Tokyo Dome', () => press(screen, '0.50'));
   const other = await someoneElse(app);
+  let unseen = true;
+  await browser.route('**/api/v1/deal', (route) => (unseen ? route.abort() : route.continue()));
   await other.takeAt('Tokyo Dome');
+  unseen = false;
   await press(screen, 'Take the offer down');
   await heading(screen, 'It’s a match.');
   await expect(screen.getByText(/^Things changed before you pressed/)).toBeVisible();

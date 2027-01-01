@@ -100,7 +100,27 @@
         },
         "tests::screen::market.e2e::the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "4ba8a07abe3d8f63ffecac33b4a0f2f17cd17a2d6e908014523c89f9274355e7"
+          "body_hash": "08ed3a4abe608878b14aa668dfae464387f77efcfcaa68106f796e66b2fd40c8"
+        }
+      }
+    },
+    "requirement.news_comes_by_itself": {
+      "verifier_symbols": {
+        "tests::screen::market.e2e::a_match_shows_up_with_a_sound_and_no_press": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "11bec4a7c091daf63cb6f208d17bd276638abd811f3ca372c2a92534f556bc16"
+        },
+        "tests::screen::market.e2e::a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "ed1c83137a4ec64e905bac7793bec83e644c70f9768c126787c1ca627162b198"
+        },
+        "tests::screen::market.e2e::the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "08ed3a4abe608878b14aa668dfae464387f77efcfcaa68106f796e66b2fd40c8"
+        },
+        "tests::screen::market.e2e::the_screen_checks_only_while_someone_is_looking_and_time_is_left": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "6e36ea7be277e54b34ffd460be133b09a770ed640cc3ce954d1b5077165ed887"
         }
       }
     },
@@ -265,7 +285,7 @@
         },
         "tests::screen::market.e2e::a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "1d1fe52b0537dc5b7ea08c422310031f5b1940e66db20d29e09ed588742818c6"
+          "body_hash": "ed1c83137a4ec64e905bac7793bec83e644c70f9768c126787c1ca627162b198"
         },
         "tests::screen::market.e2e::cancelling_a_match_returns_the_usdc": {
           "file": "tests/screen/market.e2e.ts",
@@ -281,7 +301,7 @@
         },
         "tests::screen::market.e2e::the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "4ba8a07abe3d8f63ffecac33b4a0f2f17cd17a2d6e908014523c89f9274355e7"
+          "body_hash": "08ed3a4abe608878b14aa668dfae464387f77efcfcaa68106f796e66b2fd40c8"
         }
       }
     },
@@ -355,7 +375,7 @@
         },
         "tests::screen::market.e2e::taking_an_offer_down_never_drops_an_unseen_match": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "2cd9c354abfe0ecd40e6db08a3be0c20164034dcde19e91fd54da669b8e06ba0"
+          "body_hash": "8ea955e2b415f1a0c4474fca1fee35b93f45f3d30228a822ce9fbaea2a4740f5"
         },
         "tests::screen::story.e2e::a_request_that_ended_elsewhere_offers_only_a_fresh_start": {
           "file": "tests/screen/story.e2e.ts",
@@ -638,6 +658,18 @@
         "apps::web::app::[lang]::components::demo::Demo": {
           "file": "apps/web/app/[lang]/components/demo.tsx",
           "signature_hash": "26d355317faffede39d5ce4e49334cc6f8451374dbcf0d920c47ec2832537b18"
+        }
+      }
+    },
+    "operation.screen::wait_for_news": {
+      "signatures": {
+        "apps::web::app::[lang]::components::market::Market": {
+          "file": "apps/web/app/[lang]/components/market.tsx",
+          "signature_hash": "a80e1fcd82ca0d1ef99c0d0732482ef588fa1854c7c41a258250864660febe79"
+        },
+        "apps::web::lib::chime::chime": {
+          "file": "apps/web/lib/chime.ts",
+          "signature_hash": "6ed26297a4aacdc7aae93e5cd15fd86875d6ad4b9f2c594d4bb60d30a68804c9"
         }
       }
     },

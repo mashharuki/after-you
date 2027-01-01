@@ -192,7 +192,10 @@ export const en: Copy = {
       post: 'Post this offer',
     },
     deal: {
-      waiting: { title: 'Your offer is up.', sub: 'Waiting for someone in a hurry to choose it.' },
+      waiting: {
+        title: 'Your offer is up.',
+        sub: 'Waiting for someone in a hurry to choose it. Keep this screen open: it changes by itself and makes a sound when they do.',
+      },
       matched: { title: 'It’s a match.', sub: 'Go to the meeting point and look for what they wear.' },
       expired: { title: 'Time ran out.', sub: 'Nobody chose this offer. No USDC moved.' },
       cancelled: { title: 'This swap is off.', sub: 'No USDC moved.' },
@@ -211,7 +214,7 @@ export const en: Copy = {
       mine: 'What they see about you',
       swapNow: 'Now change places with the other person.',
       code: 'Your number',
-      show: 'When you meet, show this number. Once they enter it, the swap is confirmed: press “Check for news” to see it. Don’t tell anyone before you meet.',
+      show: 'When you meet, show this number. Once they enter it, the swap is confirmed and this screen changes by itself. Don’t tell anyone before you meet.',
       showSimulated:
         'When you meet, you show this number. The simulated person can’t type, so go on as if you had shown it.',
       shown: 'I showed the number',
@@ -223,7 +226,7 @@ export const en: Copy = {
       confirm: 'Confirm the swap',
       triesLeft: (n) => `${n} ${n === 1 ? 'try' : 'tries'} left with this number.`,
       askRenew:
-        'This number stopped working after too many wrong tries. Ask the other person to press “Check for news” and show a new number, then enter that one.',
+        'This number stopped working after too many wrong tries. Ask the other person to show a new number, then enter that one.',
       cancel: 'Cancel',
       withdraw: 'Take the offer down',
       refresh: 'Check for news',

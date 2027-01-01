@@ -134,6 +134,13 @@ ael.Requirement("match_shows_where_to_meet") {
     rationale = "画面ラフ 2026-12-31 3. マッチ成立"
 }
 
+ael.Requirement("news_comes_by_itself") {
+    title = "News comes by itself"
+    statement = "While a person looks at the waiting screen, a match, a confirmed swap or a cancellation shows up within seconds with a sound and no press. The checks stop when the screen is hidden, the time runs out or the swap ends."
+    description = "待つ画面を見ている間は、マッチ、成立、取り消しが、押さなくても数秒で音と一緒に出る。画面を隠したとき、期限が過ぎたとき、約束が終わったときは、問い合わせを止める"
+    rationale = "依頼 2027-01-01 マッチしたことが気づきにくい"
+}
+
 ael.Requirement("thanks_move_after_meeting") {
     title = "Thanks move after meeting"
     statement = "The thanks in USDC move only when the yielder enters the 4-digit number that only the payer sees, and cancelling before that moves nothing. After five wrong tries the number stops working until the payer makes a new one."
@@ -341,6 +348,15 @@ impl.Bind(ref.requirement("match_shows_where_to_meet")) {
     verified_by = [
         impl.symbol("the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered")
         impl.symbol("test_only_the_match_sees_the_signs")
+    ]
+}
+
+impl.Bind(ref.requirement("news_comes_by_itself")) {
+    verified_by = [
+        impl.symbol("a_match_shows_up_with_a_sound_and_no_press")
+        impl.symbol("the_screen_checks_only_while_someone_is_looking_and_time_is_left")
+        impl.symbol("a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left")
+        impl.symbol("the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered")
     ]
 }
 
