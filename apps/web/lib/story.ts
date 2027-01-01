@@ -34,8 +34,12 @@ export type Scene =
   | { phase: 'arrived'; before: Line; after: Line; yielderId: string; thanks: number; givers: Met['givers'] }
   | { phase: 'short'; line: Line; missing: number };
 
+/** before は、もう並んだ列。返事が届かずにやり直すとき、別の列で二重にゆずらないように引き継ぐ */
 export type Command =
-  { do: 'yield'; message: MessageKey } | { do: 'hurry' } | { do: 'accept'; met: Met } | { do: 'wait'; met: Met };
+  | { do: 'yield'; message: MessageKey; before?: Line }
+  | { do: 'hurry' }
+  | { do: 'accept'; met: Met }
+  | { do: 'wait'; met: Met };
 
 type Status = { kind: 'ready'; note?: Note } | { kind: 'busy' } | { kind: 'failed'; note: Note; retry: Command | null };
 

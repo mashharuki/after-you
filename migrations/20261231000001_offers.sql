@@ -203,6 +203,7 @@ declare me text := (select auth.uid()); q text;
 begin
   if me is null then raise exception 'SIGN_IN_REQUIRED'; end if;
   perform private.welcome(me);
+  perform private.leave_story(me);  -- 物語の途中で来ても、貯めた分を使えるようにする
   perform private.stock_samples(me);
   q := regexp_replace(lower(normalize(coalesce(p_query, ''), NFKC)), '\s', '', 'g');
   return jsonb_build_object('offers', (
@@ -221,6 +222,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me text := (select auth.uid()); o public.offers; r text; a uuid; got int;
 begin
   perform private.start_deal(me);
+  perform private.leave_story(me);
   select * into o from public.offers where id = p_offer and status = 'open' and until > now()
     and user_id is distinct from me and (visitor_id is null or visitor_id = me) for update;
   if o.id is null then raise exception 'OFFER_GONE'; end if;

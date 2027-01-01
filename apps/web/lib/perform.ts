@@ -25,7 +25,7 @@ async function meet(): Promise<Scene> {
   return { phase: 'short', line, missing: ask.missing };
 }
 
-async function next(command: Command): Promise<Scene> {
+async function next(command: Command, retryWith: (command: Command) => void): Promise<Scene> {
   switch (command.do) {
     case 'hurry': {
       const [scene] = await Promise.all([meet(), lookAround()]);
@@ -41,18 +41,23 @@ async function next(command: Command): Promise<Scene> {
       return { phase: 'busyDay', wallet: command.met.line.wallet };
     case 'yield': {
       const { message } = command;
-      const { data: before } = await startDemo({ body: { scene: 'calm' }, throwOnError: true });
+      const before = command.before ?? (await startDemo({ body: { scene: 'calm' }, throwOnError: true })).data;
+      retryWith({ ...command, before });
       const { data: after } = await yieldPlace({ path: { id: before.queueId }, body: { message }, throwOnError: true });
       return { phase: 'yielded', before, after, message };
     }
   }
 }
 
-export const perform = (command: Command): Promise<StoryEvent> =>
-  next(command).then(
-    (scene) => ({ type: 'finished', scene }),
-    (error: unknown) => {
-      const note = explain(error);
-      return { type: 'failed', note, retry: canRetry(note) ? command : null };
-    },
-  );
+export async function perform(command: Command): Promise<StoryEvent> {
+  let retry = command;
+  try {
+    const scene = await next(command, (again) => {
+      retry = again;
+    });
+    return { type: 'finished', scene };
+  } catch (error) {
+    const note = explain(error);
+    return { type: 'failed', note, retry: canRetry(note) ? retry : null };
+  }
+}

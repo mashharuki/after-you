@@ -43,6 +43,33 @@ test('the first visit ends with the past self paying', async ({ app, screen, bro
   await expect(browser).toHaveURL('/en/offers');
 });
 
+test('leaving the story halfway keeps the saved USDC', async ({ app, screen, browser }) => {
+  await meetPastSelf(app, screen);
+  await screen.getByRole('link', 'Find someone who can wait, by station or place').tap();
+  await screen.getByLabel('Station or place').fill('Ueno Zoo');
+  await press(screen, 'Search');
+  const offers = browser.locator('li button');
+  await expect(offers).toHaveCount(1);
+  await offers.tap();
+  await expect(screen.getByText('You, just now: pays 0.50 USDC.')).toBeVisible();
+  await expect(screen.getByRole('button', 'Ask on these terms')).toBeVisible();
+});
+
+test('trying again after a lost answer saves the thanks only once', async ({ app, screen, browser }) => {
+  await app.open('/en');
+  let lost = false;
+  await browser.route('**/yield', async (route) => {
+    if (lost) return route.continue();
+    lost = true;
+    await route.fetch();
+    await route.abort();
+  });
+  await press(screen, COFFEE);
+  await press(screen, 'Try again');
+  await heading(screen, 'You left 0.50 USDC for a later you.');
+  await numbers(browser, 20, '0.50 USDC');
+});
+
 test('topping up is always refused', async ({ app, screen, browser }) => {
   await giveWay(app, screen);
   await press(screen, 'On to a busy day');

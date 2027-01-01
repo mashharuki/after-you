@@ -86,7 +86,9 @@ def test_giving_up_a_place_saves_all_the_thanks():
     c = call("saver", START, ("calm",)); ok("急いでいない日は2番目で始まり、お礼が先に分かる", (spot(c), c["thanks"], c["wallet"]), (1, 5 * D, {"saved": 0, "trial": 0}))
     y = call("saver", YIELD, (c["queueId"], "cheer")); ok("お礼の全額が貯まる", (spot(y), y["wallet"]), (5, {"saved": 5 * D, "trial": 0}))
     ok("一言と一緒に残る", db.execute("select amount, message_key from usdc_lots where owner_id='saver'").fetchall(), [(5 * D, "cheer")])
-    ok("後ろに誰もいなければゆずれない", call("saver", YIELD, (c["queueId"], "coffee")), "ERR LINE_MOVED"); ok("合計は変わらない", total(), 0)
+    ok("返事が届かず同じ列でもう一度頼んでも、同じ結果が返り、1度しか貯まらない", (call("saver", YIELD, (c["queueId"], "cheer")), left("saver", "demo")), (y, 5 * D))
+    give_way("saver"); ok("新しい列でゆずれば、また貯まる", left("saver", "demo"), 10 * D)
+    h = call("saver", START, ("hurry",)); ok("後ろに誰もいなければゆずれない", call("saver", YIELD, (h["queueId"], "coffee")), "ERR LINE_MOVED"); ok("合計は変わらない", total(), 0)
 
 def test_giving_up_a_place_cancels_your_own_request():
     earn("pal", 9 * D); earn("two", 3 * D); earn("late", 5 * D); q, p = queue(["x", "two", "late"])
@@ -287,6 +289,17 @@ def test_simulated_offers_use_only_simulated_usdc():
     d = call("tryout", MET, (match("tryout", o["offerId"])["match"]["matchId"],))
     ok("模擬の相手は一緒に押し、本物の分は減らない", (d["status"], left("tryout"), left("tryout", source="trial"), left("tryout", "demo", "trial")), ("done", 9 * D, 10 * D, 5 * D))
     ok("何度探しても、模擬の条件は増えない", len(found("tryout")), len(l)); ok("合計は変わらない", total(), 0)
+
+def test_leaving_the_story_halfway_returns_the_usdc():
+    def halfway():
+        """過去の自分に会ったところで、答えずに離れる"""
+        return call("drift", INLINE, (call("drift", START, ("hurry",))["queueId"],))
+    clear(); give_way("drift"); k = halfway(); zoo = next(x for x in found("drift", "上野動物園") if x["simulated"])
+    ok("マケプレで探すと、押さえた分が戻り、過去の自分が払える", ([(x["kind"], x["amount"]) for x in zoo["pay"]["helpers"]], zoo["pay"]["missing"]), ([("past_self", 5 * D), ("trial", 10 * D)], 0))
+    ok("離れた物語の頼みは、もう進まない", call("drift", DEMO, (k["askId"],)), "ERR ASK_CLOSED")
+    halfway(); ok("探したあとに物語へ寄っても、見せたとおりに頼める", (match("drift", zoo["offerId"])["status"], left("drift", "demo"), left("drift", "demo", "trial")), ("matched", 0, 0))
+    earn("inline", 5 * D); q, p = queue(["x", "inline"]); a = call("inline", ASK, (p[1], 5 * D)); found("inline")
+    ok("本物の列の頼みは、探しても閉じない", (left("inline"), call("x", ACC, (a, p[0]))), (0, 5 * D)); ok("合計は変わらない", total(), 0)
 
 def test_only_one_of_four_simultaneous_requests_matches():
     bad = []

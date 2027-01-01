@@ -40,18 +40,30 @@ returns uuid language sql stable set search_path = '' as $$
   order by y.slot limit 1
 $$;
 
+-- 答えずに離れた物語の頼みを閉じ、押さえた分を戻す。本物の列の頼みには触れない
+create function private.leave_story(p_me text)
+returns void language plpgsql set search_path = '' as $$
+declare v_ask uuid;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('demo' || p_me, 0));
+  for v_ask in select a.id from public.asks a join public.places p on p.id = a.place_id join public.queues q on q.id = p.queue_id
+    where a.user_id = p_me and a.status = 'open' and q.realm = 'demo' for update of a
+  loop
+    perform private.give_back(v_ask);
+    update public.asks set status = 'closed' where id = v_ask;
+  end loop;
+end $$;
+
 create function public.start_demo(p_scene text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare me text := (select auth.uid()); v_queue uuid; my_spot int; old_ask uuid;
+declare me text := (select auth.uid()); v_queue uuid; my_spot int;
 begin
   if me is null then raise exception 'SIGN_IN_REQUIRED'; end if;
   if p_scene is null or p_scene not in ('hurry', 'calm') then raise exception 'BAD_REQUEST'; end if;
   perform pg_advisory_xact_lock(hashtextextended('demo' || me, 0));
   if exists (select 1 from public.places p join public.queues q on q.id = p.queue_id
     where p.user_id = me and p.status = 'waiting' and q.realm = 'real') then raise exception 'ALREADY_IN_LINE'; end if;
-  select a.id into old_ask from public.asks a join public.places p on p.id = a.place_id
-    where p.user_id = me and p.status = 'waiting' and a.status = 'open';
-  if old_ask is not null then perform public.close_ask(old_ask); end if;
+  perform private.leave_story(me);
   update public.places set status = 'left' where user_id = me and status = 'waiting';
 
   -- 急ぐ日は、先頭のほかの4人が 0.50 USDC でゆずる。急いでいない日は、自分が 0.50 USDC でゆずる
@@ -105,6 +117,8 @@ begin
   select * into q from public.queues where id = p_queue and realm = 'demo' for update;
   select * into mine from public.places where queue_id = q.id and user_id = me and status = 'waiting';
   if mine.id is null then raise exception 'NOT_IN_LINE'; end if;
+  -- 返事が届かずにもう一度頼まれたとき。2度は貯めず、ゆずった後の列をそのまま返す
+  if exists (select 1 from public.swaps where yielder_place_id = mine.id) then return private.line(q.id, me); end if;
   select * into asker from public.places where queue_id = q.id and user_id is null and status = 'waiting' and slot > mine.slot
     order by slot desc limit 1;
   if asker.id is null then raise exception 'LINE_MOVED'; end if;
