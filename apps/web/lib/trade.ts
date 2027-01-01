@@ -1,13 +1,14 @@
 import {
   askOffer,
   cancelOffer,
-  confirmMeeting,
   type Deal,
+  enterCode,
   findOffers,
   leaveMessage,
   listSpots,
   myDeal,
   postOffer,
+  renewCode,
 } from '@after-you/api-client';
 import { canRetry, explain } from './client';
 import { isLive, type MarketEvent, type Trade } from './market';
@@ -39,11 +40,16 @@ async function next(trade: Trade): Promise<Finished> {
     case 'post':
       return showing((await postOffer({ body: trade.body, throwOnError: true })).data);
     case 'ask': {
-      const { offer, signs } = trade;
-      return showing((await askOffer({ path: { id: offer.offerId }, body: { signs }, throwOnError: true })).data);
+      const { offer, wear } = trade;
+      return showing((await askOffer({ path: { id: offer.offerId }, body: { wear }, throwOnError: true })).data);
     }
-    case 'met':
-      return showing((await confirmMeeting({ path: { id: trade.matchId }, throwOnError: true })).data);
+    case 'enter': {
+      const { matchId: id, code } = trade;
+      const { data } = await enterCode({ path: { id }, body: { code }, throwOnError: true });
+      return data.status === 'matched' ? { ...showing(data), note: 'WRONG_CODE' } : showing(data);
+    }
+    case 'renew':
+      return showing((await renewCode({ path: { id: trade.matchId }, throwOnError: true })).data);
     case 'cancel': {
       const { offerId: id, matchId } = trade;
       return showing((await cancelOffer({ path: { id }, body: { matchId }, throwOnError: true })).data);
@@ -60,7 +66,7 @@ async function next(trade: Trade): Promise<Finished> {
 }
 
 /** 返事だけが届かなかったときや、相手が先に動いたとき。サーバーにある今の約束を見せる */
-const MOVED: Note[] = ['DEAL_IN_PROGRESS', 'DEAL_CHANGED', 'ALREADY_MET', 'ASK_CLOSED'];
+const MOVED: Note[] = ['DEAL_IN_PROGRESS', 'DEAL_CHANGED', 'ASK_CLOSED'];
 
 export async function trade(command: Trade): Promise<MarketEvent> {
   try {

@@ -129,16 +129,16 @@ ael.Requirement("offer_shows_the_swap") {
 
 ael.Requirement("match_shows_where_to_meet") {
     title = "A match shows where to meet"
-    statement = "After a match both people see the meeting point and the signs the other chose to share, such as clothing and a passphrase, and never a name or user ID."
-    description = "マッチすると、会う場所と、相手が自分で選んだ目印（服装や合言葉）が見える。名前やIDは出さない"
+    statement = "After a match both people see the meeting point and what the other chose to say they wear or carry, and never a name or user ID."
+    description = "マッチすると、会う場所と、相手が自分で選んだ目印（服装・持ち物）が見える。名前やIDは出さない"
     rationale = "画面ラフ 2026-12-31 3. マッチ成立"
 }
 
 ael.Requirement("thanks_move_after_meeting") {
     title = "Thanks move after meeting"
-    statement = "The thanks in USDC move only after both people confirm they met and swapped, and cancelling before that moves nothing. Once either person confirms, the payer cannot cancel alone for a day."
-    description = "お礼の USDC は、2人が会えて入れ替わったと押してから動く。その前に取り消すと何も動かない。どちらかが押したあとは、払う側だけでは1日たつまで取り消せない"
-    rationale = "画面ラフ 2026-12-31 3. マッチ成立"
+    statement = "The thanks in USDC move only when the yielder enters the 4-digit number that only the payer sees, and cancelling before that moves nothing. After five wrong tries the number stops working until the payer makes a new one."
+    description = "お礼の USDC は、払う人にだけ見える4桁の番号を、ゆずる人が入力したときに動く。その前に取り消すと何も動かない。5回まちがえると、払う人が作り直すまで、その番号は使えない"
+    rationale = "依頼 2027-01-01 合言葉の答え合わせが分かりづらい"
 }
 
 ael.Requirement("yielder_sets_the_price") {
@@ -334,19 +334,21 @@ impl.Bind(ref.requirement("offer_shows_the_swap")) {
 
 impl.Bind(ref.requirement("match_shows_where_to_meet")) {
     verified_by = [
-        impl.symbol("two_people_meet_by_their_signs_and_then_the_thanks_move")
+        impl.symbol("the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered")
         impl.symbol("test_only_the_match_sees_the_signs")
     ]
 }
 
 impl.Bind(ref.requirement("thanks_move_after_meeting")) {
     verified_by = [
-        impl.symbol("two_people_meet_by_their_signs_and_then_the_thanks_move")
+        impl.symbol("the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered")
         impl.symbol("cancelling_a_match_returns_the_usdc")
-        impl.symbol("test_thanks_move_after_both_confirm_they_met")
+        impl.symbol("test_thanks_move_when_the_yielder_enters_the_code")
         impl.symbol("test_cancelling_a_match_moves_nothing")
-        impl.symbol("the_payer_cannot_take_the_thanks_back_after_the_other_person_pressed")
+        impl.symbol("a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left")
+        impl.symbol("the_payer_makes_a_new_number_after_too_many_wrong_tries")
         impl.symbol("thanks_that_arrive_while_the_app_is_closed_are_still_shown")
-        impl.symbol("test_a_confirmed_meeting_cannot_be_cancelled_by_the_payer")
+        impl.symbol("test_wrong_codes_run_out_until_the_payer_makes_a_new_one")
+        impl.symbol("test_codes_differ_between_matches")
     ]
 }

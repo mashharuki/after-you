@@ -44,7 +44,7 @@ export type PostOfferBody = {
      */
     stayMinutes: number;
     meet: MeetPoint;
-    signs: Signs;
+    wear: Wear;
 };
 
 /**
@@ -55,12 +55,9 @@ export type OfferKind = 'platform' | 'counter' | 'facility';
 export type MeetPoint = 'line_front' | 'line_end' | 'entrance' | 'staff';
 
 /**
- * 相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる
+ * 相手に見せる目印（服装・持ち物）。マッチした相手にだけ見せる
  */
-export type Signs = {
-    wear: 'red_top' | 'blue_top' | 'black_top' | 'white_top' | 'hat' | 'yellow_bag';
-    word: 'penguin' | 'melon' | 'lighthouse' | 'sunflower' | 'umbrella' | 'pancake';
-};
+export type Wear = 'red_top' | 'blue_top' | 'black_top' | 'white_top' | 'hat' | 'yellow_bag';
 
 export type FindOffersBody = {
     query?: string;
@@ -72,7 +69,7 @@ export type FindOffersBody = {
 };
 
 export type AskOfferBody = {
-    signs: Signs;
+    wear: Wear;
 };
 
 export type CancelOfferBody = {
@@ -80,6 +77,13 @@ export type CancelOfferBody = {
      * 画面に出ていたマッチ。まだ無ければ null
      */
     matchId: string | null;
+};
+
+export type EnterCodeBody = {
+    /**
+     * 相手の画面に出ている番号。模擬の相手に見せたときは null
+     */
+    code: string | null;
 };
 
 export type Line = {
@@ -112,7 +116,7 @@ export type Line = {
  * 説明の文は画面が言語ごとに持つ
  */
 export type ApiError = {
-    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'DEAL_CHANGED' | 'ALREADY_MET' | 'NOT_ENOUGH_USDC' | 'UNAVAILABLE';
+    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'DEAL_CHANGED' | 'NOT_ENOUGH_USDC' | 'UNAVAILABLE';
 };
 
 export type Ask = {
@@ -218,19 +222,16 @@ export type Offer = {
 export type Match = {
     matchId: string;
     meet: MeetPoint;
-    mine: SignsOutput;
-    partner: SignsOutput;
+    mine: Wear;
+    partner: Wear;
     /**
-     * 「会えた・入れ替わった」を押したか
+     * 会えたときに見せる4桁の番号。払う側（hurrier）にだけ返す。まちがいが続いて使えなくなると null
      */
-    met: {
-        me: boolean;
-        partner: boolean;
-    };
+    code: string | null;
     /**
-     * 1人で取り消せるか。払う側は、どちらかが「会えた」を押すと、マッチから1日たつまで取り消せない
+     * この番号を、あと何回まちがえられるか
      */
-    cancellable: boolean;
+    triesLeft: number;
 };
 
 export type FoundOffers = {
@@ -284,14 +285,6 @@ export type Trial = {
      * 100万分の1 USDC の整数。500000 が 0.50 USDC
      */
     amount: number;
-};
-
-/**
- * 相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる
- */
-export type SignsOutput = {
-    wear: 'red_top' | 'blue_top' | 'black_top' | 'white_top' | 'hat' | 'yellow_bag';
-    word: 'penguin' | 'melon' | 'lighthouse' | 'sunflower' | 'umbrella' | 'pancake';
 };
 
 export type StartDemoData = {
@@ -713,16 +706,16 @@ export type LeaveMessageResponses = {
 
 export type LeaveMessageResponse = LeaveMessageResponses[keyof LeaveMessageResponses];
 
-export type ConfirmMeetingData = {
-    body?: never;
+export type EnterCodeData = {
+    body: EnterCodeBody;
     path: {
         id: string;
     };
     query?: never;
-    url: '/matches/{id}/met';
+    url: '/matches/{id}/code';
 };
 
-export type ConfirmMeetingErrors = {
+export type EnterCodeErrors = {
     /**
      * 入力の誤り
      */
@@ -741,16 +734,55 @@ export type ConfirmMeetingErrors = {
     503: ApiError;
 };
 
-export type ConfirmMeetingError = ConfirmMeetingErrors[keyof ConfirmMeetingErrors];
+export type EnterCodeError = EnterCodeErrors[keyof EnterCodeErrors];
 
-export type ConfirmMeetingResponses = {
+export type EnterCodeResponses = {
     /**
-     * 約束の今
+     * 約束の今。番号が違えば matched のまま
      */
     200: Deal;
 };
 
-export type ConfirmMeetingResponse = ConfirmMeetingResponses[keyof ConfirmMeetingResponses];
+export type EnterCodeResponse = EnterCodeResponses[keyof EnterCodeResponses];
+
+export type RenewCodeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/matches/{id}/code/renew';
+};
+
+export type RenewCodeErrors = {
+    /**
+     * 入力の誤り
+     */
+    400: ApiError;
+    /**
+     * サインインが必要
+     */
+    401: ApiError;
+    /**
+     * 今の列ではできない
+     */
+    409: ApiError;
+    /**
+     * つながらない
+     */
+    503: ApiError;
+};
+
+export type RenewCodeError = RenewCodeErrors[keyof RenewCodeErrors];
+
+export type RenewCodeResponses = {
+    /**
+     * 新しい番号の入った約束
+     */
+    200: Deal;
+};
+
+export type RenewCodeResponse = RenewCodeResponses[keyof RenewCodeResponses];
 
 export type MyDealData = {
     body?: never;

@@ -7,6 +7,7 @@ import {
   AskOfferBody,
   CancelOfferBody,
   Deal,
+  EnterCodeBody,
   FindOffersBody,
   FoundOffers,
   Line,
@@ -129,12 +130,21 @@ const doc = createDocument({
         responses: { '200': json(Deal, '一言を付けた約束'), ...errors },
       },
     },
-    '/matches/{id}/met': {
+    '/matches/{id}/code': {
       post: {
-        operationId: 'confirmMeeting',
-        summary: '「会えた・入れ替わった」。2人とも押すとお礼が動く',
+        operationId: 'enterCode',
+        summary: 'ゆずる人が番号を入力する。合えばお礼が動き、違えば残りの回数が減る',
         requestParams: id,
-        responses: { '200': json(Deal, '約束の今'), ...errors },
+        requestBody: body(EnterCodeBody),
+        responses: { '200': json(Deal, '約束の今。番号が違えば matched のまま'), ...errors },
+      },
+    },
+    '/matches/{id}/code/renew': {
+      post: {
+        operationId: 'renewCode',
+        summary: '使えなくなった番号を、払う人が作り直す',
+        requestParams: id,
+        responses: { '200': json(Deal, '新しい番号の入った約束'), ...errors },
       },
     },
     '/deal': {

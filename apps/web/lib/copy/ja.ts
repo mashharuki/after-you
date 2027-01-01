@@ -1,4 +1,4 @@
-import type { Deal, MeetPoint, MessageKey, OfferKind, Signs } from '@after-you/api-client';
+import type { Deal, MeetPoint, MessageKey, OfferKind, Wear } from '@after-you/api-client';
 import { type Giver, type Note, PREVIEW_THANKS, TRAIN_LEAVES_IN, usdc, type When } from '../story';
 
 const quotes: Record<MessageKey, string> = {
@@ -20,7 +20,7 @@ const notes: Record<Note, string> = {
   OFFER_GONE: 'この条件は、もう選べません。時間切れか、ほかの人が先に選びました。',
   DEAL_IN_PROGRESS: '進んでいる約束があります。先にそちらを終わらせてください。',
   DEAL_CHANGED: '押す前に、相手が動きました。今の様子を確かめて、もう一度選んでください。',
-  ALREADY_MET: 'もう「会えた」が押されています。お礼を払う側だけでは、取り消せません。',
+  WRONG_CODE: 'この番号では成立しませんでした。相手の画面に出ている番号を、もう一度確かめてください。',
   NOT_ENOUGH_USDC: 'お礼の USDC が足りません。だれかにゆずると貯まります。',
   UNAVAILABLE: 'つながりませんでした。少し待ってから、もう一度押してください。',
 };
@@ -34,23 +34,13 @@ const meets: Record<MeetPoint, string> = {
   staff: '係の人の近く',
 };
 
-const wears: Record<Signs['wear'], string> = {
+const wears: Record<Wear, string> = {
   red_top: '赤い上着',
   blue_top: '青い上着',
   black_top: '黒い上着',
   white_top: '白い上着',
   hat: '帽子',
   yellow_bag: '黄色いかばん',
-};
-
-// 相手が英語の画面を見ていても声で通じるように、両方の言葉を出す
-const words: Record<Signs['word'], string> = {
-  penguin: 'ペンギン（Penguin）',
-  melon: 'メロン（Melon）',
-  lighthouse: '灯台（Lighthouse）',
-  sunflower: 'ひまわり（Sunflower）',
-  umbrella: 'かさ（Umbrella）',
-  pancake: 'ホットケーキ（Pancake）',
 };
 
 function self(when: When) {
@@ -140,7 +130,6 @@ export const ja = {
     kinds,
     meets,
     wears,
-    words,
     choose: '選んでください',
     back: '探す画面に戻る',
     until: (time: string) => `${time}まで`,
@@ -178,7 +167,7 @@ export const ja = {
       paidBy: ({ when, amount }: Giver) => `${self(when)}が ${usdc(amount)} を払います。`,
       paidByTrial: (amount: number) => `アプリが最初に渡したお試しから ${usdc(amount)} を払います。`,
       free: 'お礼はいりません。',
-      paidAfter: 'お礼が動くのは、2人とも「会えた」と押したあとです。',
+      paidAfter: 'お礼が動くのは、会って番号を確かめたあとです。',
       noReason: '急ぐ理由は聞きません。相手にも伝わりません。',
       ask: 'この条件でお願いする',
     },
@@ -191,9 +180,8 @@ export const ja = {
     },
     signs: {
       title: 'あなたの目印',
-      note: '会う場所と目印は、マッチした相手にだけ見えます。',
+      note: '会う場所と服装は、マッチした相手にだけ見えます。',
       wear: '服装・持ち物',
-      word: '合言葉',
     },
     form: {
       title: '待てるなら、条件を出す。',
@@ -213,11 +201,11 @@ export const ja = {
     },
     deal: {
       waiting: { title: '条件を出しました。', sub: '急いでいる人が選ぶのを待っています。' },
-      matched: { title: 'マッチしました。', sub: '会う場所へ行き、目印で相手を見つけてください。' },
+      matched: { title: 'マッチしました。', sub: '会う場所へ行き、服装で相手を見つけてください。' },
       expired: { title: '期限が過ぎました。', sub: '選んだ人はいませんでした。USDC は動いていません。' },
       cancelled: { title: '取り消しになりました。', sub: 'USDC は動いていません。' },
       done: {
-        title: '入れ替わりました。',
+        title: '成立しました。',
         sub: (role: Deal['role'], thanks: number) =>
           thanks === 0
             ? 'お礼なしの、「お先にどうぞ」でした。'
@@ -227,17 +215,25 @@ export const ja = {
       },
       word: { ask: 'いつか急ぐ日の自分に、一言を残せます。', kept: 'と、いつかの自分に残しました。' },
       meet: '会う場所',
-      partner: '相手の目印',
-      mine: '相手に見えているあなたの目印',
-      bothPress: '2人とも「会えた」と押すと、お礼が動きます。',
-      simulatedPress: '模擬の相手は、あなたが押すと一緒に押します。',
-      iMet: 'あなたは押しました。相手が押すのを待っています。',
-      partnerMet: '相手は「会えた」と押しました。',
-      met: '会えた・入れ替わった',
+      partner: '相手の服装',
+      mine: '相手に見えているあなたの服装',
+      swapNow: '相手と場所を代わってください。',
+      code: 'あなたの番号',
+      show: '会えたら、この番号を相手に見せてください。相手が入力すると成立です。相手が入力したら「今の様子を見る」を押してください。会うまでは、だれにも教えないでください。',
+      showSimulated:
+        '会えたら、この番号を相手に見せます。模擬の相手は入力できないので、見せたことにして進めてください。',
+      shown: '番号を見せた',
+      spent:
+        'まちがいが続いたので、前の番号は使えなくなりました。相手が目の前にいることを確かめてから、新しい番号を出してください。',
+      renew: '新しい番号を出す',
+      enter: '相手の画面に出ている4桁の番号',
+      enterNote: '会えたら、相手の画面を見せてもらってください。番号が合うと成立です。',
+      confirm: '成立させる',
+      triesLeft: (n: number) => `この番号を試せるのは、あと${n}回です。`,
+      askRenew:
+        'まちがいが続いたので、この番号は使えなくなりました。相手に「今の様子を見る」を押して新しい番号を出してもらい、それを入力してください。',
       cancel: '取り消す',
       withdraw: '条件を取り下げる',
-      locked:
-        '「会えた」が押されたので、あなただけでは取り消せません。まちがいなら、相手に取り消してもらってください。マッチから1日たつと、あなたも取り消せます。',
       refresh: '今の様子を見る',
     },
   },

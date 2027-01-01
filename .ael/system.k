@@ -92,6 +92,7 @@ impl.Bind(ref.component("ledger")) {
         impl.file("migrations/20261230000001_after_you.sql", purpose = "列、USDC、入れ替わりの規則")
         impl.file("migrations/20261230000002_solo_demo.sql", purpose = "1人で試す模擬の列")
         impl.file("migrations/20261231000001_offers.sql", purpose = "待てる人の条件、マッチ、お礼の受け渡し")
+        impl.file("migrations/20270101000001_meeting_code.sql", purpose = "会えたことを番号で確かめる")
     ]
 }
 
@@ -352,7 +353,8 @@ ael.Operation(ref.component("ledger"), "post_offer") {
 }
 impl.Bind(ref.component("ledger").operation("post_offer")) {
     code = [
-        impl.file("migrations/20261231000001_offers.sql", purpose = "public.post_offer / public.list_spots")
+        impl.file("migrations/20270101000001_meeting_code.sql", purpose = "public.post_offer")
+        impl.file("migrations/20261231000001_offers.sql", purpose = "public.list_spots")
     ]
 }
 
@@ -381,7 +383,7 @@ impl.Bind(ref.component("ledger").operation("find_offers")) {
 
 ael.Operation(ref.component("ledger"), "ask_offer") {
     title = "Choose an offer"
-    statement = "Locks the offer, reserves the thanks and shows both people the meeting point and the signs."
+    statement = "Locks the offer, reserves the thanks and shows both people the meeting point and what the other wears."
     description = "条件を1人だけが選べるようにし、お礼の USDC を押さえる"
     satisfies = [
         ref.requirement("match_shows_where_to_meet")
@@ -396,14 +398,14 @@ ael.Operation(ref.component("ledger"), "ask_offer") {
 }
 impl.Bind(ref.component("ledger").operation("ask_offer")) {
     code = [
-        impl.file("migrations/20261231000001_offers.sql", purpose = "public.ask_offer / public.my_deal")
+        impl.file("migrations/20270101000001_meeting_code.sql", purpose = "public.ask_offer")
     ]
 }
 
-ael.Operation(ref.component("ledger"), "confirm_meeting") {
-    title = "Confirm the meeting"
-    statement = "Pays the reserved thanks once both people confirm that they met and swapped."
-    description = "2人とも「会えた」と押したら、お礼の USDC を渡す"
+ael.Operation(ref.component("ledger"), "enter_code") {
+    title = "Enter the number"
+    statement = "Pays the reserved thanks when the yielder enters the number on the payer's screen, and counts wrong tries."
+    description = "ゆずる人が入れた番号が合えば、お礼の USDC を渡す。違えば残りの回数を減らす"
     satisfies = [
         ref.requirement("thanks_move_after_meeting")
     ]
@@ -412,9 +414,26 @@ ael.Operation(ref.component("ledger"), "confirm_meeting") {
         ref.invariant("callers_act_as_themselves")
     ]
 }
-impl.Bind(ref.component("ledger").operation("confirm_meeting")) {
+impl.Bind(ref.component("ledger").operation("enter_code")) {
     code = [
-        impl.file("migrations/20261231000001_offers.sql", purpose = "public.confirm_meeting")
+        impl.file("migrations/20270101000001_meeting_code.sql", purpose = "public.enter_code")
+    ]
+}
+
+ael.Operation(ref.component("ledger"), "renew_code") {
+    title = "Make a new number"
+    statement = "Lets only the payer replace a number that stopped working."
+    description = "使えなくなった番号を、払う人だけが作り直せる"
+    satisfies = [
+        ref.requirement("thanks_move_after_meeting")
+    ]
+    preserves = [
+        ref.invariant("callers_act_as_themselves")
+    ]
+}
+impl.Bind(ref.component("ledger").operation("renew_code")) {
+    code = [
+        impl.file("migrations/20270101000001_meeting_code.sql", purpose = "public.renew_code / private.new_code")
     ]
 }
 
@@ -449,7 +468,7 @@ ael.Operation(ref.component("ledger"), "cancel_offer") {
 }
 impl.Bind(ref.component("ledger").operation("cancel_offer")) {
     code = [
-        impl.file("migrations/20261231000001_offers.sql", purpose = "public.cancel_offer")
+        impl.file("migrations/20270101000001_meeting_code.sql", purpose = "public.cancel_offer")
     ]
 }
 
@@ -503,8 +522,8 @@ impl.Bind(ref.component("screen").operation("write_offer")) {
 
 ael.Operation(ref.component("screen"), "show_deal") {
     title = "Show the deal"
-    statement = "Draws the meeting point, the signs, the buttons to confirm or cancel, and the words a yielder can leave."
-    description = "マッチの画面。会う場所、目印、「会えた」と「取り消す」、届いたあとの一言を出す"
+    statement = "Draws the meeting point, what the other wears, the number to show or enter, and the words a yielder can leave."
+    description = "マッチの画面。会う場所、服装、見せる番号か入力する欄、「取り消す」、届いたあとの一言を出す"
     satisfies = [
         ref.requirement("match_shows_where_to_meet")
         ref.requirement("thanks_move_after_meeting")

@@ -4,7 +4,7 @@ import { dbRoute } from '@/lib/backend';
 export const POST = dbRoute({
   input: PostOfferBody,
   fn: 'post_offer',
-  args: ({ spot, kind, line, minutesSooner, thanks, stayMinutes, meet, signs }) => ({
+  args: ({ spot, kind, line, minutesSooner, thanks, stayMinutes, meet, wear }) => ({
     p_spot: spot,
     p_kind: kind,
     p_line: line,
@@ -12,8 +12,7 @@ export const POST = dbRoute({
     p_thanks: thanks,
     p_stay: stayMinutes,
     p_meet: meet,
-    p_wear: signs.wear,
-    p_word: signs.word,
+    p_wear: wear,
   }),
   output: Deal,
   status: 201,

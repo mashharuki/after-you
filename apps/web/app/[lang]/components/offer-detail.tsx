@@ -4,7 +4,7 @@ import { giversOf, usdc } from '@/lib/story';
 import { saidBy } from '@/lib/tell';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
-import { Press, SignFields, signsOf, type Tools } from './press';
+import { Press, picked, type Tools, WearField } from './press';
 import { Customer, LOOKS, MY_LOOK } from './queue';
 import { Terms } from './terms';
 
@@ -108,10 +108,10 @@ export function OfferDetail({ tools, offer, gone }: { tools: Tools; offer: Found
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            run({ do: 'ask', offer, signs: signsOf(new FormData(event.currentTarget), copy) });
+            run({ do: 'ask', offer, wear: picked(new FormData(event.currentTarget), 'wear', copy.market.wears) });
           }}
         >
-          <SignFields copy={copy} />
+          <WearField copy={copy} />
           <div className={base.actions}>
             <Press tools={tools} label={detail.ask} main />
           </div>

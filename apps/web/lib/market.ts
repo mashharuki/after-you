@@ -1,13 +1,4 @@
-import type {
-  Deal,
-  FoundOffer,
-  MessageKey,
-  Offer,
-  OfferKind,
-  PostOfferBody,
-  Signs,
-  Spots,
-} from '@after-you/api-client';
+import type { Deal, FoundOffer, MessageKey, Offer, OfferKind, PostOfferBody, Spots, Wear } from '@after-you/api-client';
 import type { Note } from './story';
 
 type Search = { query: string; kind: OfferKind | null; free: boolean };
@@ -20,8 +11,10 @@ export type Trade =
   | ({ do: 'search' } & Search)
   | { do: 'prepare' }
   | { do: 'post'; body: PostOfferBody }
-  | { do: 'ask'; offer: FoundOffer; signs: Signs }
-  | { do: 'met'; matchId: string }
+  | { do: 'ask'; offer: FoundOffer; wear: Wear }
+  /** code が null なら、模擬の相手に番号を見せた */
+  | { do: 'enter'; matchId: string; code: string | null }
+  | { do: 'renew'; matchId: string }
   | { do: 'cancel'; offerId: string; matchId: string | null }
   | { do: 'say'; offerId: string; message: MessageKey }
   | { do: 'refresh' };

@@ -1,4 +1,3 @@
-import type { Signs } from '@after-you/api-client';
 import { Button } from '@astryxdesign/core/Button';
 import type { Copy } from '@/lib/copy';
 import type { Lang } from '@/lib/lang';
@@ -62,19 +61,13 @@ export function Pick({
   );
 }
 
-export function SignFields({ copy }: { copy: Copy }) {
-  const { signs, wears, words } = copy.market;
+export function WearField({ copy }: { copy: Copy }) {
+  const { signs, wears } = copy.market;
   return (
     <fieldset className={css.signs}>
       <legend>{signs.title}</legend>
       <p>{signs.note}</p>
       <Pick name="wear" label={signs.wear} options={wears} copy={copy} />
-      <Pick name="word" label={signs.word} options={words} copy={copy} />
     </fieldset>
   );
 }
-
-export const signsOf = (form: FormData, { market }: Copy): Signs => ({
-  wear: picked(form, 'wear', market.wears),
-  word: picked(form, 'word', market.words),
-});

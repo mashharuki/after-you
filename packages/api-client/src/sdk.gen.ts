@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptAskData, AcceptAskErrors, AcceptAskResponses, AskOfferData, AskOfferErrors, AskOfferResponses, CancelOfferData, CancelOfferErrors, CancelOfferResponses, CloseAskData, CloseAskErrors, CloseAskResponses, ConfirmMeetingData, ConfirmMeetingErrors, ConfirmMeetingResponses, FindOffersData, FindOffersErrors, FindOffersResponses, LeaveMessageData, LeaveMessageErrors, LeaveMessageResponses, ListSpotsData, ListSpotsErrors, ListSpotsResponses, MyDealData, MyDealErrors, MyDealResponses, OpenAskData, OpenAskErrors, OpenAskResponses, PostOfferData, PostOfferErrors, PostOfferResponses, StartDemoData, StartDemoErrors, StartDemoResponses, YieldPlaceData, YieldPlaceErrors, YieldPlaceResponses } from './types.gen';
+import type { AcceptAskData, AcceptAskErrors, AcceptAskResponses, AskOfferData, AskOfferErrors, AskOfferResponses, CancelOfferData, CancelOfferErrors, CancelOfferResponses, CloseAskData, CloseAskErrors, CloseAskResponses, EnterCodeData, EnterCodeErrors, EnterCodeResponses, FindOffersData, FindOffersErrors, FindOffersResponses, LeaveMessageData, LeaveMessageErrors, LeaveMessageResponses, ListSpotsData, ListSpotsErrors, ListSpotsResponses, MyDealData, MyDealErrors, MyDealResponses, OpenAskData, OpenAskErrors, OpenAskResponses, PostOfferData, PostOfferErrors, PostOfferResponses, RenewCodeData, RenewCodeErrors, RenewCodeResponses, StartDemoData, StartDemoErrors, StartDemoResponses, YieldPlaceData, YieldPlaceErrors, YieldPlaceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -150,11 +150,24 @@ export const leaveMessage = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * 「会えた・入れ替わった」。2人とも押すとお礼が動く
+ * ゆずる人が番号を入力する。合えばお礼が動き、違えば残りの回数が減る
  */
-export const confirmMeeting = <ThrowOnError extends boolean = false>(options: Options<ConfirmMeetingData, ThrowOnError>): RequestResult<ConfirmMeetingResponses, ConfirmMeetingErrors, ThrowOnError> => (options.client ?? client).post<ConfirmMeetingResponses, ConfirmMeetingErrors, ThrowOnError>({
+export const enterCode = <ThrowOnError extends boolean = false>(options: Options<EnterCodeData, ThrowOnError>): RequestResult<EnterCodeResponses, EnterCodeErrors, ThrowOnError> => (options.client ?? client).post<EnterCodeResponses, EnterCodeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/matches/{id}/met',
+    url: '/matches/{id}/code',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * 使えなくなった番号を、払う人が作り直す
+ */
+export const renewCode = <ThrowOnError extends boolean = false>(options: Options<RenewCodeData, ThrowOnError>): RequestResult<RenewCodeResponses, RenewCodeErrors, ThrowOnError> => (options.client ?? client).post<RenewCodeResponses, RenewCodeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/matches/{id}/code/renew',
     ...options
 });
 

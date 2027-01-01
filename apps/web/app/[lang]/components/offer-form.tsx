@@ -2,7 +2,7 @@ import type { Spots } from '@after-you/api-client';
 import { useState } from 'react';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
-import { Pick, Press, picked, SignFields, signsOf, type Tools } from './press';
+import { Pick, Press, picked, type Tools, WearField } from './press';
 
 const STAYS = [15, 30, 60, 90, 120];
 const PRICES = ['0', '0.10', '0.50', '1.00'];
@@ -44,7 +44,7 @@ function Price({ tools: { copy } }: { tools: Tools }) {
 
 export function OfferForm({ tools, spots }: { tools: Tools; spots: Spots }) {
   const { copy, lang, run } = tools;
-  const { form: words, kinds, meets } = copy.market;
+  const { form: words, kinds, meets, wears } = copy.market;
   const places = Object.fromEntries(spots.map((spot) => [spot.key, spot[lang]]));
   const stays = Object.fromEntries(STAYS.map((n) => [n, words.stayFor(n)]));
 
@@ -59,7 +59,7 @@ export function OfferForm({ tools, spots }: { tools: Tools; spots: Spots }) {
         thanks: Math.round(Number(form.get('thanks')) * 10) * 100_000,
         stayMinutes: Number(form.get('stay')),
         meet: picked(form, 'meet', meets),
-        signs: signsOf(form, copy),
+        wear: picked(form, 'wear', wears),
       },
     });
 
@@ -88,7 +88,7 @@ export function OfferForm({ tools, spots }: { tools: Tools; spots: Spots }) {
         <Pick name="stay" label={words.stay} options={stays} copy={copy} />
         <Pick name="meet" label={words.meet} options={meets} copy={copy} />
       </div>
-      <SignFields copy={copy} />
+      <WearField copy={copy} />
       <div className={base.actions}>
         <Press tools={tools} label={words.post} main />
       </div>

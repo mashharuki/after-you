@@ -115,7 +115,7 @@ impl.Bind(ref.invariant("usdc_is_conserved")) {
         impl.symbol("test_giving_up_a_place_cancels_your_own_request")
         impl.symbol("test_random_moves_never_create_usdc")
         impl.symbol("test_two_people_swap_and_nobody_else_moves")
-        impl.symbol("test_thanks_move_after_both_confirm_they_met")
+        impl.symbol("test_thanks_move_when_the_yielder_enters_the_code")
         impl.symbol("test_cancelling_a_match_moves_nothing")
     ]
 }

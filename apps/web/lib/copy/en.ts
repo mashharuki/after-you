@@ -60,7 +60,7 @@ export const en: Copy = {
     OFFER_GONE: 'This offer is gone. Its time ran out, or someone else chose it first.',
     DEAL_IN_PROGRESS: 'You already have a swap in progress. Finish that one first.',
     DEAL_CHANGED: 'Things changed before you pressed. Check how it stands now and choose again.',
-    ALREADY_MET: 'Someone already pressed “We met”. The person who pays can’t cancel alone.',
+    WRONG_CODE: 'That number did not work. Check the number on the other person’s screen again.',
     NOT_ENOUGH_USDC: 'You don’t have enough USDC for the thanks. Let someone go first to save some.',
     UNAVAILABLE: 'Could not connect. Wait a moment and try again.',
   },
@@ -120,14 +120,6 @@ export const en: Copy = {
       hat: 'Hat',
       yellow_bag: 'Yellow bag',
     },
-    words: {
-      penguin: 'Penguin (ペンギン)',
-      melon: 'Melon (メロン)',
-      lighthouse: 'Lighthouse (灯台)',
-      sunflower: 'Sunflower (ひまわり)',
-      umbrella: 'Umbrella (かさ)',
-      pancake: 'Pancake (ホットケーキ)',
-    },
     choose: 'Choose one',
     back: 'Back to search',
     until: (time) => `Until ${time}`,
@@ -166,7 +158,7 @@ export const en: Copy = {
       paidBy: ({ when, amount }) => `${capital(self(when))}: pays ${usdc(amount)}.`,
       paidByTrial: (amount) => `The trial USDC from the app pays ${usdc(amount)}.`,
       free: 'They ask for nothing in return.',
-      paidAfter: 'The thanks move only after you both press “We met”.',
+      paidAfter: 'The thanks move only after you meet and the number is checked.',
       noReason: 'We never ask why you are in a hurry, and they will not know.',
       ask: 'Ask on these terms',
     },
@@ -180,9 +172,8 @@ export const en: Copy = {
     },
     signs: {
       title: 'How they can spot you',
-      note: 'Only the person you match with sees the meeting point and the signs.',
+      note: 'Only the person you match with sees the meeting point and what you wear.',
       wear: 'Clothing or item',
-      word: 'Passphrase',
     },
     form: {
       title: 'Can you wait? Post an offer.',
@@ -202,11 +193,11 @@ export const en: Copy = {
     },
     deal: {
       waiting: { title: 'Your offer is up.', sub: 'Waiting for someone in a hurry to choose it.' },
-      matched: { title: 'It’s a match.', sub: 'Go to the meeting point and look for the signs.' },
+      matched: { title: 'It’s a match.', sub: 'Go to the meeting point and look for what they wear.' },
       expired: { title: 'Time ran out.', sub: 'Nobody chose this offer. No USDC moved.' },
       cancelled: { title: 'This swap is off.', sub: 'No USDC moved.' },
       done: {
-        title: 'You swapped places.',
+        title: 'The swap is confirmed.',
         sub: (role, thanks) =>
           thanks === 0
             ? 'It was a free “after you”.'
@@ -218,15 +209,23 @@ export const en: Copy = {
       meet: 'Meeting point',
       partner: 'Look for',
       mine: 'What they see about you',
-      bothPress: 'The thanks move once you both press “We met”.',
-      simulatedPress: 'The simulated person presses together with you.',
-      iMet: 'You pressed it. Waiting for the other person.',
-      partnerMet: 'The other person pressed “We met”.',
-      met: 'We met and swapped',
+      swapNow: 'Now change places with the other person.',
+      code: 'Your number',
+      show: 'When you meet, show this number. Once they enter it, the swap is confirmed: press “Check for news” to see it. Don’t tell anyone before you meet.',
+      showSimulated:
+        'When you meet, you show this number. The simulated person can’t type, so go on as if you had shown it.',
+      shown: 'I showed the number',
+      spent:
+        'This number stopped working after too many wrong tries. Make sure the other person is in front of you, then show a new one.',
+      renew: 'Show a new number',
+      enter: 'The 4-digit number on their screen',
+      enterNote: 'When you meet, ask to see their screen. The right number confirms the swap.',
+      confirm: 'Confirm the swap',
+      triesLeft: (n) => `${n} ${n === 1 ? 'try' : 'tries'} left with this number.`,
+      askRenew:
+        'This number stopped working after too many wrong tries. Ask the other person to press “Check for news” and show a new number, then enter that one.',
       cancel: 'Cancel',
       withdraw: 'Take the offer down',
-      locked:
-        '“We met” was pressed, so you can’t cancel alone. If that was a mistake, ask the other person to cancel. One day after the match, you can cancel too.',
       refresh: 'Check for news',
     },
   },

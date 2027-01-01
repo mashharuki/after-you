@@ -4,7 +4,7 @@ import { dbRoute } from '@/lib/backend';
 
 export const POST = dbRoute({
   input: z.object({ id: z.uuid() }),
-  fn: 'confirm_meeting',
+  fn: 'renew_code',
   args: ({ id }) => ({ p_match: id }),
   output: Deal,
   status: 200,

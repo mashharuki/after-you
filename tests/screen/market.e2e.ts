@@ -2,9 +2,10 @@ import { type Browser, test } from '@e2e-dev/web';
 import { type App, expect, type Screen } from 'e2e';
 
 const BACKEND = 'http://127.0.0.1:3101';
-const SIGNS = { wear: 'yellow_bag', word: 'lighthouse' };
+const WEAR = 'yellow_bag';
 
 type Card = { offerId: string; simulated: boolean };
+type Deal = { status: string; wallet: object; match: { matchId: string; code: string | null } | null };
 type Terms = { spot: string; kind?: string; line?: string; minutesSooner?: number; thanks?: number };
 
 /** 別のスマホを持つ、もう1人。画面と同じ API だけを使う */
@@ -34,24 +35,35 @@ async function someoneElse(app: App) {
         thanks: 500_000,
         stayMinutes: 30,
         meet: 'line_front',
-        signs: SIGNS,
+        wear: WEAR,
         ...terms,
       }),
     takeAt: async (query: string) => {
       const { offers } = (await call('POST', '/offers/search', { query })) as { offers: Card[] };
       const [offer] = offers.filter(({ simulated }) => !simulated);
-      return call('POST', `/offers/${offer?.offerId}/ask`, { signs: SIGNS });
+      return call('POST', `/offers/${offer?.offerId}/ask`, { wear: WEAR });
     },
-    deal: () => call('GET', '/deal') as Promise<{ status: string; wallet: object; match: { matchId: string } | null }>,
-    met: async () => {
-      const deal = (await call('GET', '/deal')) as { match: { matchId: string } };
-      return call('POST', `/matches/${deal.match.matchId}/met`);
+    deal: () => call('GET', '/deal') as Promise<Deal>,
+    /** 相手の画面で見た番号を入力する */
+    enter: async (code: string) => {
+      const { match } = (await call('GET', '/deal')) as Deal;
+      return call('POST', `/matches/${match?.matchId}/code`, { code });
     },
   };
 }
 
 const press = (screen: Screen, name: string) => screen.getByRole('button', name).tap();
 const heading = (screen: Screen, name: string) => expect(screen.getByRole('heading', name)).toBeVisible();
+/** 払う人の画面に大きく出ている番号 */
+async function shownCode(screen: Screen, browser: Browser) {
+  await expect(screen.getByRole('status', 'Your number')).toHaveText(/^\d{4}$/);
+  return browser.evaluate(() => document.querySelector('output')?.textContent ?? '');
+}
+const wrong = (code: string) => String((Number(code) + 1) % 10_000).padStart(4, '0');
+async function enterCode(screen: Screen, code: string) {
+  await screen.getByLabel(/^The 4-digit number/).fill(code);
+  await press(screen, 'Confirm the swap');
+}
 const cards = (browser: Browser) => browser.locator('li button');
 
 async function search(app: App, screen: Screen, place: string) {
@@ -60,9 +72,8 @@ async function search(app: App, screen: Screen, place: string) {
   await press(screen, 'Search');
 }
 
-async function askWithSigns(screen: Screen) {
+async function askOnTerms(screen: Screen) {
   await screen.getByLabel('Clothing or item').selectOption('Red top');
-  await screen.getByLabel('Passphrase').selectOption('Penguin (ペンギン)');
   await press(screen, 'Ask on these terms');
 }
 
@@ -77,7 +88,6 @@ async function sendOffer(app: App, screen: Screen, place: string, line: string, 
   await screen.getByLabel('How long you stay in line').selectOption('30 minutes from now');
   await screen.getByLabel('Where to meet').selectOption('Entrance');
   await screen.getByLabel('Clothing or item').selectOption('Hat');
-  await screen.getByLabel('Passphrase').selectOption('Melon (メロン)');
   await press(screen, 'Post this offer');
 }
 
@@ -93,7 +103,7 @@ test('a person who can wait posts an offer', async ({ app, screen }) => {
   await (await someoneElse(app)).takeAt('Sapporo');
   await press(screen, 'Check for news');
   await heading(screen, 'It’s a match.');
-  await expect(screen.getByText('Lighthouse (灯台)')).toBeVisible();
+  await expect(screen.getByText('Yellow bag')).toBeVisible();
 });
 
 test('a station name finds open offers soonest first', async ({ app, screen, browser }) => {
@@ -178,44 +188,76 @@ test('a short wallet leads to free offers and to yielding', async ({ app, screen
 test('a yielder leaves a word after the thanks arrive', async ({ app, screen, browser }) => {
   await postOffer(app, screen, 'Nagoya Station', () => press(screen, '0.50'));
   const other = await someoneElse(app);
-  await other.takeAt('Nagoya');
-  await other.met();
+  const { match } = (await other.takeAt('Nagoya')) as Deal;
   await press(screen, 'Check for news');
-  await press(screen, 'We met and swapped');
+  await expect(browser.locator('output')).toHaveCount(0);
+  // 日本語の入力のまま打っても通じる
+  await enterCode(
+    screen,
+    (match?.code ?? '').replace(/\d/g, (n) => String.fromCharCode(n.charCodeAt(0) + 0xfee0)),
+  );
+  await heading(screen, 'The swap is confirmed.');
   await expect(screen.getByText('You received 0.50 USDC as thanks.')).toBeVisible();
   await press(screen, '“I got to enjoy my coffee.”');
   await expect(screen.getByText(/That is waiting for a later you\.$/)).toBeVisible();
   await expect(browser.locator('dd')).toHaveText(['12 min', '0.50 USDC', /\d:\d\d/, '0.50 USDC', '1.00 USDC']);
 });
 
-test('two people meet by their signs and then the thanks move', async ({ app, screen, browser }) => {
+test('the payer shows a number and the thanks move when it is entered', async ({ app, screen, browser }) => {
   const other = await someoneElse(app);
   await other.offer({ spot: 'hakata' });
   await search(app, screen, 'Hakata');
   await cards(browser).tap();
-  await askWithSigns(screen);
+  await askOnTerms(screen);
   await heading(screen, 'It’s a match.');
   await expect(browser.locator('dd')).toHaveText([
     'Front of the line',
-    /Yellow bag.*Lighthouse/s,
-    /Red top.*Penguin/s,
+    'Yellow bag',
+    'Red top',
     '10 min',
     '0.50 USDC',
     /\d:\d\d/,
   ]);
-  await press(screen, 'We met and swapped');
-  await expect(screen.getByText('You pressed it. Waiting for the other person.')).toBeVisible();
-  expect(await other.deal()).toMatchObject({ status: 'matched', wallet: { saved: 0, trial: 1_000_000 } });
-  expect(await other.met()).toMatchObject({ status: 'done', wallet: { saved: 500_000, trial: 1_000_000 } });
+  const code = await shownCode(screen, browser);
+  expect(await other.deal()).toMatchObject({ status: 'matched', wallet: { saved: 0 }, match: { code: null } });
+  expect(await other.enter(code)).toMatchObject({ status: 'done', wallet: { saved: 500_000, trial: 1_000_000 } });
   await press(screen, 'Check for news');
-  await heading(screen, 'You swapped places.');
+  await heading(screen, 'The swap is confirmed.');
   await expect(browser.locator('dd')).toHaveText(['10 min', '0.50 USDC', /\d:\d\d/, '0.00 USDC', '0.50 USDC']);
+});
+
+test('a wrong number moves nothing and tells how many tries are left', async ({ app, screen }) => {
+  await postOffer(app, screen, 'Kyoto Station', () => press(screen, '0.50'));
+  const other = await someoneElse(app);
+  const { match } = (await other.takeAt('Kyoto')) as Deal;
+  await press(screen, 'Check for news');
+  await enterCode(screen, wrong(match?.code ?? ''));
+  await expect(screen.getByText(/^That number did not work/)).toBeVisible();
+  await expect(screen.getByText('4 tries left with this number.')).toBeVisible();
+  await expect(screen.getByLabel(/^The 4-digit number/)).toHaveValue('');
+  expect(await other.deal()).toMatchObject({ status: 'matched' });
+  await enterCode(screen, match?.code ?? '');
+  await heading(screen, 'The swap is confirmed.');
+});
+
+test('the payer makes a new number after too many wrong tries', async ({ app, screen, browser }) => {
+  const other = await someoneElse(app);
+  await other.offer({ spot: 'usj' });
+  await search(app, screen, 'usj');
+  await cards(browser).tap();
+  await askOnTerms(screen);
+  const old = await shownCode(screen, browser);
+  for (let n = 0; n < 5; n += 1) await other.enter(wrong(old));
+  await press(screen, 'Check for news');
+  await expect(screen.getByText(/^This number stopped working/)).toBeVisible();
+  await press(screen, 'Show a new number');
+  expect(await other.enter(await shownCode(screen, browser))).toMatchObject({ status: 'done' });
 });
 
 test('cancelling a match returns the USDC', async ({ app, screen, browser }) => {
   await search(app, screen, 'Skytree');
   await cards(browser).tap();
-  await askWithSigns(screen);
+  await askOnTerms(screen);
   await heading(screen, 'It’s a match.');
   await browser.reload();
   await heading(screen, 'It’s a match.');
@@ -224,26 +266,9 @@ test('cancelling a match returns the USDC', async ({ app, screen, browser }) => 
   await press(screen, 'Back to search');
   await screen.getByRole('button', /Skytree/).tap();
   await expect(screen.getByText('The trial USDC from the app pays 1.00 USDC.')).toBeVisible();
-  await askWithSigns(screen);
-  await press(screen, 'We met and swapped');
-  await heading(screen, 'You swapped places.');
-});
-
-test('the payer cannot take the thanks back after the other person pressed', async ({ app, screen, browser }) => {
-  const other = await someoneElse(app);
-  await other.offer({ spot: 'usj' });
-  await search(app, screen, 'usj');
-  await cards(browser).tap();
-  await askWithSigns(screen);
-  await expect(screen.getByRole('button', 'Cancel')).toBeVisible();
-  await other.met();
-  // まだ相手の「会えた」を知らない画面から取り消す
-  await press(screen, 'Cancel');
-  await expect(screen.getByText(/^Someone already pressed “We met”/)).toBeVisible();
-  await expect(screen.getByText(/^The other person pressed “We met”/)).toBeVisible();
-  await expect(screen.getByRole('button', 'Cancel')).toHaveCount(0);
-  await press(screen, 'We met and swapped');
-  await heading(screen, 'You swapped places.');
+  await askOnTerms(screen);
+  await press(screen, 'I showed the number');
+  await heading(screen, 'The swap is confirmed.');
 });
 
 test('taking an offer down never drops an unseen match', async ({ app, screen }) => {
@@ -258,14 +283,18 @@ test('taking an offer down never drops an unseen match', async ({ app, screen })
   await heading(screen, 'This swap is off.');
 });
 
-test('thanks that arrive while the app is closed are still shown', async ({ app, screen }) => {
+test('thanks that arrive while the app is closed are still shown', async ({ app, screen, browser }) => {
   await postOffer(app, screen, 'Makuhari Messe', () => press(screen, '0.50'));
   const other = await someoneElse(app);
-  await other.takeAt('Makuhari');
+  const { match } = (await other.takeAt('Makuhari')) as Deal;
   await press(screen, 'Check for news');
-  await press(screen, 'We met and swapped');
-  await expect(screen.getByText('You pressed it. Waiting for the other person.')).toBeVisible();
-  await other.met();
+  // 番号は届いたのに、返事だけが届かない
+  await browser.route('**/api/v1/matches/*/code', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await enterCode(screen, match?.code ?? '');
+  await expect(screen.getByRole('button', 'Try again')).toBeVisible();
   await app.open('/en/offers');
   await press(screen, 'See how your last swap ended');
   await expect(screen.getByText('You received 0.50 USDC as thanks.')).toBeVisible();
@@ -289,7 +318,7 @@ test('a refused form brings the reason into view', async ({ app, screen, browser
 test('a press counts while the screen checks for news', async ({ app, screen, browser }) => {
   await search(app, screen, 'Skytree');
   await cards(browser).tap();
-  await askWithSigns(screen);
+  await askOnTerms(screen);
   await heading(screen, 'It’s a match.');
   await browser.route('**/api/v1/deal', async (route) => {
     await new Promise((done) => setTimeout(done, 1_500));
@@ -299,18 +328,18 @@ test('a press counts while the screen checks for news', async ({ app, screen, br
   await browser.evaluate(async () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await new Promise((done) => setTimeout(done, 200));
-    const met = [...document.querySelectorAll('button')].find((button) => button.textContent === 'We met and swapped');
-    met?.click();
+    const shown = [...document.querySelectorAll('button')].find((b) => b.textContent === 'I showed the number');
+    shown?.click();
     return null;
   });
-  await heading(screen, 'You swapped places.');
+  await heading(screen, 'The swap is confirmed.');
 });
 
 /** 取り消しの返事が遅いときに、待たずに「戻る」まで押す */
 async function cancelAndGoBack(app: App, screen: Screen, browser: Browser, answer: 'slow' | 'lost') {
   await search(app, screen, 'Skytree');
   await cards(browser).tap();
-  await askWithSigns(screen);
+  await askOnTerms(screen);
   await heading(screen, 'It’s a match.');
   await browser.route('**/api/v1/offers/*/cancel', async (route) => {
     await new Promise((done) => setTimeout(done, 1_000));
@@ -344,9 +373,8 @@ test('the market fits a phone in both languages', async ({ app, screen, browser 
     ja: {
       go: '探す',
       wear: ['服装・持ち物', '赤い上着'],
-      word: ['合言葉', 'ペンギン（Penguin）'],
       ask: 'この条件でお願いする',
-      met: '会えた・入れ替わった',
+      shown: '番号を見せた',
       cancel: '取り消す',
       back: '探す画面に戻る',
       post: '待てるので、条件を出す',
@@ -354,9 +382,8 @@ test('the market fits a phone in both languages', async ({ app, screen, browser 
     en: {
       go: 'Search',
       wear: ['Clothing or item', 'Red top'],
-      word: ['Passphrase', 'Penguin (ペンギン)'],
       ask: 'Ask on these terms',
-      met: 'We met and swapped',
+      shown: 'I showed the number',
       cancel: 'Cancel',
       back: 'Back to search',
       post: 'I can wait: post an offer',
@@ -368,12 +395,11 @@ test('the market fits a phone in both languages', async ({ app, screen, browser 
     await press(screen, words.go);
     await cards(browser).first().waitFor();
     await fits();
-    await cards(browser).first().tap();
+    await screen.getByRole('button', /Skytree|スカイツリー/).tap(); // 番号を見せたことにできるのは、模擬の相手だけ
     await screen.getByLabel(words.wear[0]).selectOption(words.wear[1]);
-    await screen.getByLabel(words.word[0]).selectOption(words.word[1]);
     await fits();
     await press(screen, words.ask);
-    await screen.getByRole('button', words.met).waitFor();
+    await screen.getByRole('button', words.shown).waitFor();
     await fits();
     await press(screen, words.cancel);
     await press(screen, words.back);

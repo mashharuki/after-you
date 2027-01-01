@@ -8,7 +8,7 @@
 ## 増える画面
 
 1. マケプレで最初に頼むか条件を出すときに、「受け取る場所を作ります」と1回だけ出す。物語だけを見る人には出さない。
-2. 2人とも「会えた」を押すと「送っています」になり、終わると「届きました」と取引の記録へのリンクを出す。
+2. ゆずる人が番号を入力すると「送っています」になり、終わると「届きました」と取引の記録へのリンクを出す。
 3. 送れなかったら、入れ替わりは済んだまま「もう一度送る」を出す。二重には送らない。
 
 ## 要件の案
@@ -23,8 +23,8 @@ ael.Requirement("wallet_when_needed") {
 
 ael.Requirement("usdc_moves_on_a_test_network") {
     title = "USDC moves on a test network"
-    statement = "After both people confirm they met, test USDC moves between their wallets and both see the transaction."
-    description = "2人とも「会えた」を押すと、テスト用 USDC がウォレットの間を動き、取引の記録を見られる"
+    statement = "After the yielder enters the payer's number, test USDC moves between their wallets and both see the transaction."
+    description = "ゆずる人が番号を入力すると、テスト用 USDC がウォレットの間を動き、取引の記録を見られる"
     rationale = "依頼 2026-12-31 USDC に統一"
 }
 

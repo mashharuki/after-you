@@ -798,10 +798,90 @@
         }
       }
     },
-    "/matches/{id}/met": {
+    "/matches/{id}/code": {
       "post": {
-        "operationId": "confirmMeeting",
-        "summary": "「会えた・入れ替わった」。2人とも押すとお礼が動く",
+        "operationId": "enterCode",
+        "summary": "ゆずる人が番号を入力する。合えばお礼が動き、違えば残りの回数が減る",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "約束の今。番号が違えば matched のまま",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/matches/{id}/code/renew": {
+      "post": {
+        "operationId": "renewCode",
+        "summary": "使えなくなった番号を、払う人が作り直す",
         "parameters": [
           {
             "in": "path",
@@ -816,7 +896,7 @@
         ],
         "responses": {
           "200": {
-            "description": "約束の今",
+            "description": "新しい番号の入った約束",
             "content": {
               "application/json": {
                 "schema": {
@@ -1024,8 +1104,8 @@
           "meet": {
             "$ref": "#/components/schemas/MeetPoint"
           },
-          "signs": {
-            "$ref": "#/components/schemas/Signs"
+          "wear": {
+            "$ref": "#/components/schemas/Wear"
           }
         },
         "required": [
@@ -1036,7 +1116,7 @@
           "thanks",
           "stayMinutes",
           "meet",
-          "signs"
+          "wear"
         ]
       },
       "OfferKind": {
@@ -1057,37 +1137,17 @@
           "staff"
         ]
       },
-      "Signs": {
-        "type": "object",
-        "properties": {
-          "wear": {
-            "type": "string",
-            "enum": [
-              "red_top",
-              "blue_top",
-              "black_top",
-              "white_top",
-              "hat",
-              "yellow_bag"
-            ]
-          },
-          "word": {
-            "type": "string",
-            "enum": [
-              "penguin",
-              "melon",
-              "lighthouse",
-              "sunflower",
-              "umbrella",
-              "pancake"
-            ]
-          }
-        },
-        "required": [
-          "wear",
-          "word"
+      "Wear": {
+        "type": "string",
+        "enum": [
+          "red_top",
+          "blue_top",
+          "black_top",
+          "white_top",
+          "hat",
+          "yellow_bag"
         ],
-        "description": "相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる"
+        "description": "相手に見せる目印（服装・持ち物）。マッチした相手にだけ見せる"
       },
       "FindOffersBody": {
         "type": "object",
@@ -1118,12 +1178,12 @@
       "AskOfferBody": {
         "type": "object",
         "properties": {
-          "signs": {
-            "$ref": "#/components/schemas/Signs"
+          "wear": {
+            "$ref": "#/components/schemas/Wear"
           }
         },
         "required": [
-          "signs"
+          "wear"
         ]
       },
       "CancelOfferBody": {
@@ -1145,6 +1205,26 @@
         },
         "required": [
           "matchId"
+        ]
+      },
+      "EnterCodeBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "相手の画面に出ている番号。模擬の相手に見せたときは null"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "Line": {
@@ -1245,7 +1325,6 @@
               "OFFER_GONE",
               "DEAL_IN_PROGRESS",
               "DEAL_CHANGED",
-              "ALREADY_MET",
               "NOT_ENOUGH_USDC",
               "UNAVAILABLE"
             ]
@@ -1535,31 +1614,23 @@
             "$ref": "#/components/schemas/MeetPoint"
           },
           "mine": {
-            "$ref": "#/components/schemas/SignsOutput"
+            "$ref": "#/components/schemas/Wear"
           },
           "partner": {
-            "$ref": "#/components/schemas/SignsOutput"
+            "$ref": "#/components/schemas/Wear"
           },
-          "met": {
-            "type": "object",
-            "properties": {
-              "me": {
-                "type": "boolean"
-              },
-              "partner": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "me",
-              "partner"
-            ],
-            "additionalProperties": false,
-            "description": "「会えた・入れ替わった」を押したか"
+          "code": {
+            "description": "会えたときに見せる4桁の番号。払う側（hurrier）にだけ返す。まちがいが続いて使えなくなると null",
+            "type": [
+              "string",
+              "null"
+            ]
           },
-          "cancellable": {
-            "type": "boolean",
-            "description": "1人で取り消せるか。払う側は、どちらかが「会えた」を押すと、マッチから1日たつまで取り消せない"
+          "triesLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "この番号を、あと何回まちがえられるか"
           }
         },
         "required": [
@@ -1567,8 +1638,8 @@
           "meet",
           "mine",
           "partner",
-          "met",
-          "cancellable"
+          "code",
+          "triesLeft"
         ],
         "additionalProperties": false
       },
@@ -1720,39 +1791,6 @@
           "amount"
         ],
         "additionalProperties": false
-      },
-      "SignsOutput": {
-        "type": "object",
-        "properties": {
-          "wear": {
-            "type": "string",
-            "enum": [
-              "red_top",
-              "blue_top",
-              "black_top",
-              "white_top",
-              "hat",
-              "yellow_bag"
-            ]
-          },
-          "word": {
-            "type": "string",
-            "enum": [
-              "penguin",
-              "melon",
-              "lighthouse",
-              "sunflower",
-              "umbrella",
-              "pancake"
-            ]
-          }
-        },
-        "required": [
-          "wear",
-          "word"
-        ],
-        "additionalProperties": false,
-        "description": "相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる"
       }
     },
     "securitySchemes": {

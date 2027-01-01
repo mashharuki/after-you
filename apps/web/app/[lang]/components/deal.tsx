@@ -1,40 +1,28 @@
-import type { Deal, Match, MessageKey, Signs } from '@after-you/api-client';
+import type { Deal, Match, MessageKey } from '@after-you/api-client';
 import { usdc } from '@/lib/story';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
+import { EnterCode, ShowCode } from './code';
 import { Press, type Tools } from './press';
 import { Terms } from './terms';
 
-function MatchCard({ tools: { copy }, match, simulated }: { tools: Tools; match: Match; simulated: boolean }) {
-  const { deal: words, meets, wears, words: passphrases } = copy.market;
-  const signs = ({ wear, word }: Signs) => (
-    <>
-      <span>{wears[wear]}</span>
-      <span>{passphrases[word]}</span>
-    </>
-  );
+function Meeting({ tools: { copy }, match }: { tools: Tools; match: Match }) {
+  const { deal: words, meets, wears } = copy.market;
   return (
-    <>
-      <dl className={css.meeting}>
-        <div>
-          <dt>{words.meet}</dt>
-          <dd>{meets[match.meet]}</dd>
-        </div>
-        <div>
-          <dt>{words.partner}</dt>
-          <dd>{signs(match.partner)}</dd>
-        </div>
-        <div>
-          <dt>{words.mine}</dt>
-          <dd>{signs(match.mine)}</dd>
-        </div>
-      </dl>
-      <p aria-live="polite">
-        {match.met.me
-          ? words.iMet
-          : `${match.met.partner ? words.partnerMet : ''}${simulated ? words.simulatedPress : words.bothPress}`}
-      </p>
-    </>
+    <dl className={css.meeting}>
+      <div>
+        <dt>{words.meet}</dt>
+        <dd>{meets[match.meet]}</dd>
+      </div>
+      <div>
+        <dt>{words.partner}</dt>
+        <dd>{wears[match.partner]}</dd>
+      </div>
+      <div>
+        <dt>{words.mine}</dt>
+        <dd>{wears[match.mine]}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -91,26 +79,23 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
     <>
       <h2 className={base.title}>{title}</h2>
       <p className={base.sub}>{typeof sub === 'string' ? sub : sub(role, offer.thanks)}</p>
-      {match && <MatchCard tools={tools} match={match} simulated={offer.simulated} />}
+      {status === 'done' && <p>{words.swapNow}</p>}
+      {match && <Meeting tools={tools} match={match} />}
+      {match && role === 'hurrier' && <ShowCode tools={tools} match={match} simulated={offer.simulated} />}
+      {match && role === 'yielder' && <EnterCode tools={tools} match={match} />}
       <Terms tools={tools} offer={offer} />
       {status === 'done' && <Wallet tools={tools} wallet={wallet} />}
       {status === 'done' && role === 'yielder' && offer.thanks > 0 && <Word tools={tools} deal={deal} />}
       {live && (
         <div className={base.actions}>
-          {match && !match.met.me && (
-            <Press tools={tools} label={words.met} act={() => run({ do: 'met', matchId: match.matchId })} main />
-          )}
           {!offer.simulated && <Press tools={tools} label={words.refresh} act={() => run({ do: 'refresh' })} />}
-          {match?.cancellable !== false && (
-            <Press
-              tools={tools}
-              label={match ? words.cancel : words.withdraw}
-              act={() => run({ do: 'cancel', offerId: offer.offerId, matchId: match?.matchId ?? null })}
-            />
-          )}
+          <Press
+            tools={tools}
+            label={match ? words.cancel : words.withdraw}
+            act={() => run({ do: 'cancel', offerId: offer.offerId, matchId: match?.matchId ?? null })}
+          />
         </div>
       )}
-      {match?.cancellable === false && <p>{words.locked}</p>}
     </>
   );
 }

@@ -193,3 +193,14 @@
   font-size: 20px;
   font-weight: 900;
 }
+
+/* 会った相手が、画面をのぞいて読める大きさにする */
+.panel .code {
+  min-height: 72px;
+  font-size: 44px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-indent: 0.2em;
+}

@@ -13,7 +13,7 @@ export type Giver = { when: When; amount: number; message: MessageKey | null };
 export const usdc = (amount: number) => `${(amount / 1_000_000).toFixed(2)} USDC`;
 
 /** 画面に出す短い知らせ */
-export type Note = ApiError['code'] | 'OFFLINE' | 'NOT_FOR_SALE';
+export type Note = ApiError['code'] | 'OFFLINE' | 'NOT_FOR_SALE' | 'WRONG_CODE';
 
 type Met = {
   phase: 'met';

@@ -59,12 +59,9 @@ const OfferKind = z.enum(['platform', 'counter', 'facility']).meta({
 const MeetPoint = z.enum(['line_front', 'line_end', 'entrance', 'staff']).meta({ id: 'MeetPoint' });
 
 /** 目印は決まった中から選ぶ。名前や連絡先が入らず、相手の言語でも読める */
-const Signs = z
-  .object({
-    wear: z.enum(['red_top', 'blue_top', 'black_top', 'white_top', 'hat', 'yellow_bag']),
-    word: z.enum(['penguin', 'melon', 'lighthouse', 'sunflower', 'umbrella', 'pancake']),
-  })
-  .meta({ id: 'Signs', description: '相手に見せる目印（服装と合言葉）。マッチした相手にだけ見せる' });
+const Wear = z
+  .enum(['red_top', 'blue_top', 'black_top', 'white_top', 'hat', 'yellow_bag'])
+  .meta({ id: 'Wear', description: '相手に見せる目印（服装・持ち物）。マッチした相手にだけ見せる' });
 
 /** migrations の offers.line と同じ決まり。お金の話と連絡先は受け取らない */
 const LineText = z
@@ -111,14 +108,12 @@ const Match = z
   .object({
     matchId: z.uuid(),
     meet: MeetPoint,
-    mine: Signs,
-    partner: Signs,
-    met: z
-      .object({ me: z.boolean(), partner: z.boolean() })
-      .meta({ description: '「会えた・入れ替わった」を押したか' }),
-    cancellable: z.boolean().meta({
-      description: '1人で取り消せるか。払う側は、どちらかが「会えた」を押すと、マッチから1日たつまで取り消せない',
+    mine: Wear,
+    partner: Wear,
+    code: z.string().nullable().meta({
+      description: '会えたときに見せる4桁の番号。払う側（hurrier）にだけ返す。まちがいが続いて使えなくなると null',
     }),
+    triesLeft: z.int().min(0).max(5).meta({ description: 'この番号を、あと何回まちがえられるか' }),
   })
   .meta({ id: 'Match' });
 
@@ -157,11 +152,21 @@ export const PostOfferBody = z
     thanks: Thanks,
     stayMinutes: z.int().min(5).max(180).meta({ description: '今から何分並ぶか' }),
     meet: MeetPoint,
-    signs: Signs,
+    wear: Wear,
   })
   .meta({ id: 'PostOfferBody' });
 
-export const AskOfferBody = z.object({ signs: Signs }).meta({ id: 'AskOfferBody' });
+export const AskOfferBody = z.object({ wear: Wear }).meta({ id: 'AskOfferBody' });
+
+export const EnterCodeBody = z
+  .object({
+    code: z
+      .string()
+      .regex(/^[0-9]{4}$/)
+      .nullable()
+      .meta({ description: '相手の画面に出ている番号。模擬の相手に見せたときは null' }),
+  })
+  .meta({ id: 'EnterCodeBody' });
 
 export const CancelOfferBody = z
   .object({ matchId: z.uuid().nullable().meta({ description: '画面に出ていたマッチ。まだ無ければ null' }) })
@@ -179,7 +184,6 @@ export const ErrorCode = z.enum([
   'OFFER_GONE',
   'DEAL_IN_PROGRESS',
   'DEAL_CHANGED',
-  'ALREADY_MET',
   'NOT_ENOUGH_USDC',
   'UNAVAILABLE',
 ]);
