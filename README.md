@@ -61,7 +61,7 @@ Develop on Node.js 26 or later. Amplify builds and runs the app on Node.js 24, s
 
 TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2 (2026-12-30).
 
-Set `AMPLIFY_APP_URL` to the public address when building, so that shared links find the cover image.
+Shared links find the cover image through `AMPLIFY_APP_URL`. Amplify sets it by itself in production, so never add it with `aws amplifygen3 var set`: the names would conflict and every deployment there would fail. Previews do not get it, so the cover may be missing from links to them.
 
 ## Languages
 
