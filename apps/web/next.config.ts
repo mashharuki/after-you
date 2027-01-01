@@ -7,18 +7,6 @@ const config: NextConfig = {
     AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL,
     AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
   },
-  // 選んだ言語、ブラウザの言語、英語の順で決める
-  redirects: async () => [
-    { source: '/', has: [{ type: 'cookie', key: 'lang', value: 'ja' }], destination: '/ja', permanent: false },
-    { source: '/', has: [{ type: 'cookie', key: 'lang', value: 'en' }], destination: '/en', permanent: false },
-    {
-      source: '/',
-      has: [{ type: 'header', key: 'accept-language', value: 'ja.*' }],
-      destination: '/ja',
-      permanent: false,
-    },
-    { source: '/', destination: '/en', permanent: false },
-  ],
   headers: async () => [
     {
       source: '/(.*)',

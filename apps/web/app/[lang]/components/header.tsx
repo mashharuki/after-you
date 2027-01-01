@@ -10,12 +10,12 @@ const remember = (lang: Lang) => {
   document.cookie = `lang=${lang}; path=/; max-age=31536000; samesite=lax`;
 };
 
-export function Header({ lang }: { lang: Lang }) {
+export function Header({ lang, path = '' }: { lang: Lang; path?: string }) {
   return (
     <header className={css.header}>
       <h1>{COPIES[lang].name}</h1>
       <a
-        href={`/${OTHER[lang].lang}`}
+        href={`/${OTHER[lang].lang}${path}`}
         hrefLang={OTHER[lang].lang}
         lang={OTHER[lang].lang}
         onClick={() => remember(OTHER[lang].lang)}

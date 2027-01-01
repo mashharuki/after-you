@@ -1,13 +1,13 @@
 # After You（お先にどうぞ）
 
-列をゆずると「分」が貯まり、急ぐ日の自分が使えるアプリ。AWS「Amplify Your Ideas」応募作。pnpm monorepo。
+列をゆずるとお礼の USDC（お試し）が貯まり、急ぐ日の自分が使えるアプリ。AWS「Amplify Your Ideas」応募作。pnpm monorepo。
 
 - ルールの正はルート `AGENTS.md`（変えてはいけないこと、変更手順、書き方）。作業前に読む。ここには複製しない。
 - 依頼と会話は日本語。README だけ英語。
 
 ## 地図
 
-- `migrations/`: 順番と分の規則のすべて（PostgreSQL 関数）→ `mem:db/core`
+- `migrations/`: 順番と USDC の規則のすべて（PostgreSQL 関数）→ `mem:db/core`
 - `apps/web/`: Next.js の画面と `/api/v1` → `mem:web/core`
 - `packages/contract`: zod の API 契約（手で直すのはここ）。`packages/api-client/src`, `openapi.json` は生成物
 - `amplify.jsonc`: Amplify Gen 3 のバックエンドとデプロイ

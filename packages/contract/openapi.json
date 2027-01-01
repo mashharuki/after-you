@@ -104,7 +104,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/YieldBody"
+                "$ref": "#/components/schemas/MessageBody"
               }
             }
           }
@@ -166,7 +166,7 @@
     "/asks": {
       "post": {
         "operationId": "openAsk",
-        "summary": "急いでいると頼む。過去の自分が払い、足りなければ未来の自分から借りられる",
+        "summary": "急いでいると頼む。過去の自分がお礼を払う。足りなければ、足りない額を返す",
         "requestBody": {
           "required": true,
           "content": {
@@ -179,7 +179,7 @@
         },
         "responses": {
           "201": {
-            "description": "頼みと、分を出してくれた自分",
+            "description": "頼みと、払ってくれる過去の自分",
             "content": {
               "application/json": {
                 "schema": {
@@ -304,7 +304,7 @@
     "/asks/{id}/close": {
       "post": {
         "operationId": "closeAsk",
-        "summary": "頼むのをやめる。集まった分は元に戻る",
+        "summary": "頼むのをやめる。集まった USDC は元に戻る",
         "parameters": [
           {
             "in": "path",
@@ -320,6 +320,655 @@
         "responses": {
           "204": {
             "description": "やめた"
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/spots": {
+      "get": {
+        "operationId": "listSpots",
+        "summary": "条件を出せる駅と施設",
+        "responses": {
+          "200": {
+            "description": "駅と施設",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Spots"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers": {
+      "post": {
+        "operationId": "postOffer",
+        "summary": "待てる人が条件を出す。1人が同時に持てる約束は1つ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostOfferBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "出した条件",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/search": {
+      "post": {
+        "operationId": "findOffers",
+        "summary": "駅名や施設名で条件を探す。探した場所を URL に残さないように POST で受ける",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindOffersBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "早くなる順の条件",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundOffers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/{id}/ask": {
+      "post": {
+        "operationId": "askOffer",
+        "summary": "条件を選んでマッチする。お礼は押さえるだけで、まだ渡さない",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskOfferBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "マッチした約束",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/{id}/cancel": {
+      "post": {
+        "operationId": "cancelOffer",
+        "summary": "条件を取り下げるか、マッチを取り消す。押さえた USDC は元に戻る",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOfferBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "取り消した約束",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offers/{id}/message": {
+      "post": {
+        "operationId": "leaveMessage",
+        "summary": "届いたお礼に、いつかの自分への一言を付ける。ゆずった人が1回だけ",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "一言を付けた約束",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/matches/{id}/code": {
+      "post": {
+        "operationId": "enterCode",
+        "summary": "ゆずる人が番号を入力する。合えばお礼が動き、違えば残りの回数が減る",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "約束の今。番号が違えば matched のまま",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/matches/{id}/code/renew": {
+      "post": {
+        "operationId": "renewCode",
+        "summary": "使えなくなった番号を、払う人が作り直す",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "新しい番号の入った約束",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "サインインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "今の列ではできない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "つながらない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deal": {
+      "get": {
+        "operationId": "myDeal",
+        "summary": "自分のいちばん新しい約束",
+        "responses": {
+          "200": {
+            "description": "約束。無ければ null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Deal"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "入力の誤り",
@@ -383,7 +1032,7 @@
           "scene"
         ]
       },
-      "YieldBody": {
+      "MessageBody": {
         "type": "object",
         "properties": {
           "message": {
@@ -409,22 +1058,173 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "needed": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 60,
-            "description": "ほしい分数"
-          },
-          "borrow": {
-            "default": false,
-            "description": "足りない分を未来の自分から借りる",
-            "type": "boolean"
           }
         },
         "required": [
-          "queueId",
-          "needed"
+          "queueId"
+        ]
+      },
+      "PostOfferBody": {
+        "type": "object",
+        "properties": {
+          "spot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Spots の key"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OfferKind"
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^(?!.*([@＠¥￥$＄€]|[uU][sS][dD]|:\\/\\/|[0-9０-９]{5}|[0-9０-９](?:[-‐-―−－ー.．・()（） 　]*[0-9０-９]){8}|[0-9０-９万千百][ 　]*円)).*$",
+            "description": "どの列か。お金の話と連絡先は書けない"
+          },
+          "minutesSooner": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "thanks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000000,
+            "multipleOf": 100000,
+            "description": "ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし"
+          },
+          "stayMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 180,
+            "description": "今から何分並ぶか"
+          },
+          "meet": {
+            "$ref": "#/components/schemas/MeetPoint"
+          },
+          "wear": {
+            "$ref": "#/components/schemas/Wear"
+          }
+        },
+        "required": [
+          "spot",
+          "kind",
+          "line",
+          "minutesSooner",
+          "thanks",
+          "stayMinutes",
+          "meet",
+          "wear"
+        ]
+      },
+      "OfferKind": {
+        "type": "string",
+        "enum": [
+          "platform",
+          "counter",
+          "facility"
+        ],
+        "description": "platform は駅のホーム、counter はお店・レジ、facility は施設"
+      },
+      "MeetPoint": {
+        "type": "string",
+        "enum": [
+          "line_front",
+          "line_end",
+          "entrance",
+          "staff"
+        ]
+      },
+      "Wear": {
+        "type": "string",
+        "enum": [
+          "red_top",
+          "blue_top",
+          "black_top",
+          "white_top",
+          "hat",
+          "yellow_bag"
+        ],
+        "description": "相手に見せる目印（服装・持ち物）。マッチした相手にだけ見せる"
+      },
+      "FindOffersBody": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "default": "",
+            "type": "string",
+            "maxLength": 60
+          },
+          "kind": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfferKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "free": {
+            "default": false,
+            "description": "お礼なしの条件だけに絞る",
+            "type": "boolean"
+          }
+        }
+      },
+      "AskOfferBody": {
+        "type": "object",
+        "properties": {
+          "wear": {
+            "$ref": "#/components/schemas/Wear"
+          }
+        },
+        "required": [
+          "wear"
+        ]
+      },
+      "CancelOfferBody": {
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "画面に出ていたマッチ。まだ無ければ null"
+          }
+        },
+        "required": [
+          "matchId"
+        ]
+      },
+      "EnterCodeBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "相手の画面に出ている番号。模擬の相手に見せたときは null"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "Line": {
@@ -439,6 +1239,20 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 30
+          },
+          "thanks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "自分がゆずると受け取るお礼。ゆずる場面でなければ null"
           },
           "people": {
             "type": "array",
@@ -469,18 +1283,18 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "ゆずって貯めた分"
+                "description": "ゆずって貯めた USDC"
               },
-              "owed": {
+              "trial": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 20,
-                "description": "未来の自分に借りている分"
+                "maximum": 9007199254740991,
+                "description": "アプリが最初に一度だけ渡した USDC の残り"
               }
             },
             "required": [
               "saved",
-              "owed"
+              "trial"
             ],
             "additionalProperties": false
           }
@@ -488,6 +1302,7 @@
         "required": [
           "queueId",
           "minutesPerPerson",
+          "thanks",
           "people",
           "wallet"
         ],
@@ -507,6 +1322,10 @@
               "ASK_CLOSED",
               "LINE_MOVED",
               "NOBODY_CAN_YIELD",
+              "OFFER_GONE",
+              "DEAL_IN_PROGRESS",
+              "DEAL_CHANGED",
+              "NOT_ENOUGH_USDC",
               "UNAVAILABLE"
             ]
           }
@@ -525,12 +1344,24 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "thanks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "ゆずる人が決めたお礼"
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "足りない額"
+          },
           "helpers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Helper"
+              "$ref": "#/components/schemas/PastSelf"
             },
-            "description": "分を出してくれた自分。古い順"
+            "description": "払ってくれる過去の自分。古い順"
           },
           "yielderPlaceId": {
             "anyOf": [
@@ -543,75 +1374,423 @@
                 "type": "null"
               }
             ],
-            "description": "集まった分で入れ替われる、いちばん前の人"
+            "description": "入れ替われる、いちばん前の人。足りなければ null"
           }
         },
         "required": [
           "askId",
+          "thanks",
+          "missing",
           "helpers",
           "yielderPlaceId"
         ],
         "additionalProperties": false
       },
-      "Helper": {
-        "oneOf": [
-          {
+      "PastSelf": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "past_self"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+          },
+          "earnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "earnedAt",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Spots": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "ja": {
+              "type": "string"
+            },
+            "en": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "ja",
+            "en"
+          ],
+          "additionalProperties": false
+        },
+        "description": "条件を出せる駅と施設"
+      },
+      "Deal": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "hurrier",
+              "yielder"
+            ],
+            "description": "hurrier は急ぐ人、yielder は条件を出した人"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "matched",
+              "done",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "offer": {
+            "$ref": "#/components/schemas/Offer"
+          },
+          "wallet": {
             "type": "object",
             "properties": {
-              "kind": {
-                "type": "string",
-                "const": "past_self"
-              },
-              "minutes": {
+              "saved": {
                 "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "ゆずって貯めた USDC"
               },
-              "earnedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-              },
-              "message": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/MessageKey"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+              "trial": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "アプリが最初に一度だけ渡した USDC の残り"
               }
             },
             "required": [
-              "kind",
-              "minutes",
-              "earnedAt",
-              "message"
+              "saved",
+              "trial"
             ],
             "additionalProperties": false
           },
-          {
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageKey"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "届いたお礼に付けた、いつかの自分への一言"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Match"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "マッチしている間だけ入る"
+          }
+        },
+        "required": [
+          "role",
+          "status",
+          "offer",
+          "wallet",
+          "message",
+          "match"
+        ],
+        "additionalProperties": false,
+        "description": "本人から見た、いちばん新しい約束"
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "spot": {
             "type": "object",
             "properties": {
-              "kind": {
-                "type": "string",
-                "const": "future_self"
+              "ja": {
+                "type": "string"
               },
-              "minutes": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
+              "en": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
               }
             },
             "required": [
-              "kind",
-              "minutes"
+              "ja",
+              "en",
+              "lat",
+              "lng"
             ],
             "additionalProperties": false
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OfferKind"
+          },
+          "line": {
+            "type": "string"
+          },
+          "minutesSooner": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "入れ替わると早くなる分"
+          },
+          "thanks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000000,
+            "multipleOf": 100000,
+            "description": "ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "いつまで並ぶか"
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "模擬の人が出した、本人だけに見える条件"
           }
+        },
+        "required": [
+          "offerId",
+          "spot",
+          "kind",
+          "line",
+          "minutesSooner",
+          "thanks",
+          "until",
+          "simulated"
         ],
-        "type": "object"
+        "additionalProperties": false,
+        "description": "出した人の名前、ID、目印、会う場所は含まない"
+      },
+      "Match": {
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "meet": {
+            "$ref": "#/components/schemas/MeetPoint"
+          },
+          "mine": {
+            "$ref": "#/components/schemas/Wear"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/Wear"
+          },
+          "code": {
+            "description": "会えたときに見せる4桁の番号。払う側（hurrier）にだけ返す。まちがいが続いて使えなくなると null",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "triesLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "この番号を、あと何回まちがえられるか"
+          }
+        },
+        "required": [
+          "matchId",
+          "meet",
+          "mine",
+          "partner",
+          "code",
+          "triesLeft"
+        ],
+        "additionalProperties": false
+      },
+      "FoundOffers": {
+        "type": "object",
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundOffer"
+            },
+            "description": "早くなる順。時間切れは含まない"
+          }
+        },
+        "required": [
+          "offers"
+        ],
+        "additionalProperties": false
+      },
+      "FoundOffer": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "spot": {
+            "type": "object",
+            "properties": {
+              "ja": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "ja",
+              "en",
+              "lat",
+              "lng"
+            ],
+            "additionalProperties": false
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OfferKind"
+          },
+          "line": {
+            "type": "string"
+          },
+          "minutesSooner": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "入れ替わると早くなる分"
+          },
+          "thanks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000000,
+            "multipleOf": 100000,
+            "description": "ゆずる人が決めるお礼。0〜5.00 USDC を 0.10 きざみで。0 はお礼なし"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "いつまで並ぶか"
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "模擬の人が出した、本人だけに見える条件"
+          },
+          "pay": {
+            "type": "object",
+            "properties": {
+              "helpers": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PastSelf"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Trial"
+                    }
+                  ],
+                  "type": "object",
+                  "discriminator": {
+                    "propertyName": "kind",
+                    "mapping": {
+                      "past_self": "#/components/schemas/PastSelf",
+                      "trial": "#/components/schemas/Trial"
+                    }
+                  }
+                }
+              },
+              "missing": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+              }
+            },
+            "required": [
+              "helpers",
+              "missing"
+            ],
+            "additionalProperties": false,
+            "description": "お礼をだれがいくら払うか。ゆずって貯めた分を古い順に使い、お試しは最後。missing は足りない額"
+          }
+        },
+        "required": [
+          "offerId",
+          "spot",
+          "kind",
+          "line",
+          "minutesSooner",
+          "thanks",
+          "until",
+          "simulated",
+          "pay"
+        ],
+        "additionalProperties": false
+      },
+      "Trial": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "trial"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "100万分の1 USDC の整数。500000 が 0.50 USDC"
+          }
+        },
+        "required": [
+          "kind",
+          "amount"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

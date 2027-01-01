@@ -14,8 +14,10 @@ test('the API refuses input outside the contract', async ({ request }) => {
   const headers = { authorization: 'Bearer any' };
   const wrong = await Promise.all([
     request.post('/api/v1/demo', { json: { scene: 'party' }, headers }),
-    request.post('/api/v1/asks', { json: { queueId: 'x', needed: 8 }, headers }),
+    request.post('/api/v1/asks', { json: { queueId: 'x' }, headers }),
     request.post('/api/v1/asks/not-an-id/accept', { headers }),
+    request.post(`/api/v1/offers/${crypto.randomUUID()}/message`, { json: { message: 'my own words' }, headers }),
+    request.post(`/api/v1/matches/${crypto.randomUUID()}/code`, { json: { code: '12a4' }, headers }),
   ]);
-  expect(wrong.map(({ status }) => status)).toEqual([400, 400, 400]);
+  expect(wrong.map(({ status }) => status)).toEqual([400, 400, 400, 400, 400]);
 });

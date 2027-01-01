@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Copy } from '@/lib/copy';
-import { mySlot, queuesOf, type Scene, waitOf } from '@/lib/story';
+import { mySlot, queuesOf, type Scene, usdc } from '@/lib/story';
 import css from '../css/demo.module.css';
 
 const SHORT = 'M-26 58Q-24 32 2 34 28 36 26 72 14 66 12 50-6 56-26 58Z';
@@ -8,7 +8,7 @@ const BOB = 'M-25 54Q-20 34 2 34 27 36 27 66L27 96Q14 98 14 52-4 54-25 54Z';
 
 type Look = { coat: string; skin: string; hair: string };
 
-const LOOKS: Look[] = [
+export const LOOKS: Look[] = [
   { coat: '#fff', skin: '#e8b48c', hair: SHORT },
   { coat: '#f58ab0', skin: '#f3c9a5', hair: BOB },
   { coat: '#fff3d1', skin: '#a86f4b', hair: SHORT },
@@ -16,8 +16,8 @@ const LOOKS: Look[] = [
   { coat: '#fff', skin: '#c98d63', hair: SHORT },
   { coat: '#a98be0', skin: '#e8b48c', hair: BOB },
 ];
-const MY_LOOK: Look = { coat: '#d92b1f', skin: '#f3c9a5', hair: SHORT };
-const GHOST_LOOK: Look = { coat: '#8fb0ff', skin: '#dbe6ff', hair: SHORT };
+export const MY_LOOK: Look = { coat: '#d92b1f', skin: '#f3c9a5', hair: SHORT };
+const PAST_LOOK: Look = { coat: '#8fb0ff', skin: '#dbe6ff', hair: SHORT };
 
 function Body({ look, ink, hairInk }: { look: Look; ink: string; hairInk: string }) {
   return (
@@ -56,7 +56,7 @@ const Label = ({ children }: { children: ReactNode }) => (
   </text>
 );
 
-function Customer({
+export function Customer({
   look,
   label,
   ...place
@@ -75,6 +75,14 @@ function Customer({
   );
 }
 
+/** お礼を払う過去の自分。列の人と見分けられるように、列の外に描く */
+export const PastSelf = ({ paying }: { paying: boolean }) => (
+  <svg className={css.pastSelf} viewBox="-36 32 84 196" aria-hidden="true">
+    <Body look={PAST_LOOK} ink="#a9c0ff" hairInk="#0f2f8f" />
+    {paying && <circle cx="34" cy="140" r="13" fill="#ffcf33" stroke="#201a33" strokeWidth="4" />}
+  </svg>
+);
+
 export function Queue({ scene, copy }: { scene: Scene; copy: Copy }) {
   const { before, after } = queuesOf(scene);
   const last = before.people.length - 1;
@@ -83,7 +91,7 @@ export function Queue({ scene, copy }: { scene: Scene; copy: Copy }) {
     me ? [] : [{ placeId, first, slot: after.people.findIndex((person) => person.placeId === placeId) }],
   );
   const yielderId = 'yielderId' in scene ? scene.yielderId : null;
-  const askedForHelp = scene.phase === 'calm' || scene.phase === 'yielded';
+  const askedForHelp = scene.phase === 'welcome' || scene.phase === 'yielded';
 
   return (
     <svg
@@ -103,25 +111,16 @@ export function Queue({ scene, copy }: { scene: Scene; copy: Copy }) {
           look={LOOKS[first % LOOKS.length] ?? MY_LOOK}
           slot={slot}
           state={
-            (scene.phase === 'met' && placeId === yielderId && 'stepsAside') ||
-            (scene.phase === 'searching' && first === 1 && 'turns')
+            ((scene.phase === 'met' && placeId === yielderId) || (scene.phase === 'searching' && first === 1)) &&
+            'turns'
           }
           label={
-            (scene.phase === 'arrived' &&
-              placeId === yielderId &&
-              `+${copy.minutes(waitOf(before) - waitOf(after))}`) ||
+            (scene.phase === 'met' && placeId === yielderId && copy.met.yielder) ||
+            (scene.phase === 'arrived' && placeId === yielderId && `+${usdc(scene.thanks)}`) ||
             (askedForHelp && first === last && copy.hurried)
           }
         />
       ))}
-      {'givers' in scene && (
-        <Standing key="ghost" slot={before.people.findIndex(({ placeId }) => placeId === yielderId)}>
-          <g className={css.ghost} data-state={scene.phase}>
-            <Body look={GHOST_LOOK} ink="#1f4fd8" hairInk="#1f4fd8" />
-            <Label>{copy.self(scene.givers[0].when)}</Label>
-          </g>
-        </Standing>
-      )}
       <Customer key="me" look={MY_LOOK} slot={mySlot(after)} label={copy.me} />
     </svg>
   );

@@ -22,8 +22,11 @@ test('the whole story works in Japanese', async ({ app, screen }) => {
   const press = (name: string) => screen.getByRole('button', name).tap();
   const heading = (name: string) => expect(screen.getByRole('heading', name)).toBeVisible();
   await app.open('/ja');
+  await press('お先にどうぞ 「がんばれ、わたし」');
+  await heading('0.50 USDC を、いつかの自分に残しました。');
+  await press('急いでいる日へ');
   await press('急いでいます');
-  await heading('前に並んでいたのは、未来のあなた。');
+  await heading('前の人がゆずります。お礼を払うのは、あの日のあなた。');
   await press('ありがとう、先に行く');
   await heading('間に合います。待ち時間は10分から2分に。');
 });

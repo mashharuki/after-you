@@ -7,12 +7,12 @@ import { isNewcomer } from '@/lib/guest';
 import type { Lang } from '@/lib/lang';
 import { readyForOffline } from '@/lib/offline';
 import { perform } from '@/lib/perform';
-import { type Command, queuesOf, reduce, START, waitOf, walletOf } from '@/lib/story';
+import { type Command, queuesOf, reduce, START, usdc, waitOf, walletOf } from '@/lib/story';
 import { tell } from '@/lib/tell';
 import css from '../css/demo.module.css';
 import { Footer } from './footer';
 import { Header } from './header';
-import { Queue } from './queue';
+import { PastSelf, Queue } from './queue';
 
 type Action = [label: string, act: () => void];
 
@@ -34,9 +34,8 @@ export function Demo({ lang }: { lang: Lang }) {
   };
 
   const { actions, quotes } = copy;
-  const minutes = (value: number | undefined) => (value === undefined ? '―' : copy.minutes(value));
+  const offers = `/${lang}/offers`;
   const restart: Action = [actions.restart, () => dispatch({ type: 'restarted' })];
-  const giveWay: Action = [actions.calm, () => run({ do: 'calm' })];
 
   const choices = (): [Action, Action?] => {
     if (status.kind === 'failed') {
@@ -45,10 +44,17 @@ export function Demo({ lang }: { lang: Lang }) {
     }
     switch (scene.phase) {
       case 'welcome':
+        return [
+          [actions.giveWay(quotes.coffee), () => run({ do: 'yield', message: 'coffee' })],
+          [actions.giveWay(quotes.cheer), () => run({ do: 'yield', message: 'cheer' })],
+        ];
+      case 'yielded':
+        return [[actions.busyDay, () => dispatch({ type: 'hurried' })]];
+      case 'busyDay':
       case 'searching':
         return [
           [actions.hurry, () => run({ do: 'hurry' })],
-          [actions.pay, () => dispatch({ type: 'noted', note: 'NOT_FOR_SALE' })],
+          [actions.topUp, () => dispatch({ type: 'noted', note: 'NOT_FOR_SALE' })],
         ];
       case 'met':
         return [
@@ -56,15 +62,9 @@ export function Demo({ lang }: { lang: Lang }) {
           [actions.wait, () => run({ do: 'wait', met: scene })],
         ];
       case 'arrived':
-      case 'limit':
-        return [giveWay, restart];
-      case 'calm':
-        return [
-          [quotes.coffee, () => run({ do: 'yield', line: scene.line, message: 'coffee' })],
-          [quotes.cheer, () => run({ do: 'yield', line: scene.line, message: 'cheer' })],
-        ];
-      case 'yielded':
-        return [[actions.hurryAgain, () => run({ do: 'hurry' })]];
+        return [[copy.market.open, () => window.location.assign(offers)], restart];
+      case 'short':
+        return [restart];
     }
   };
 
@@ -94,9 +94,12 @@ export function Demo({ lang }: { lang: Lang }) {
           <p className={css.note}>{copy.notes[note]}</p>
         ) : (
           said && (
-            <p>
-              {said.quote}
-              <small>{said.from}</small>
+            <p className={css.spoken}>
+              {'givers' in scene && <PastSelf paying={scene.phase === 'met'} />}
+              <span>
+                {said.quote}
+                <small>{said.from}</small>
+              </span>
             </p>
           )
         )}
@@ -104,21 +107,25 @@ export function Demo({ lang }: { lang: Lang }) {
       <dl className={css.numbers}>
         <div>
           <dt>{copy.numbers.wait}</dt>
-          <dd>{minutes(waitOf(queuesOf(scene).after))}</dd>
+          <dd>{copy.minutes(waitOf(queuesOf(scene).after))}</dd>
         </div>
         <div>
           <dt>{copy.numbers.saved}</dt>
-          <dd>{minutes(wallet?.saved)}</dd>
-        </div>
-        <div>
-          <dt>{copy.numbers.owed}</dt>
-          <dd>{minutes(wallet?.owed)}</dd>
+          <dd>{wallet ? usdc(wallet.saved) : '―'}</dd>
         </div>
       </dl>
+      <p className={css.pretend}>{copy.pretend}</p>
       <div className={css.actions}>
         <Button className={`${css.button} ${css.main}`} {...button(main)} />
         {other && <Button className={css.button} {...button(other)} />}
       </div>
+      {scene.phase !== 'arrived' && (
+        <p>
+          <a className={css.link} href={offers}>
+            {copy.market.open}
+          </a>
+        </p>
+      )}
       <Footer lang={lang} />
     </main>
   );

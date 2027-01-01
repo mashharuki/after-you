@@ -1,6 +1,9 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+const GIVE_WAY = 'After you. “I got to enjoy my coffee.”';
 const pngSize = (bytes: Buffer) => [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 
 test('the page opens offline and recovers', async ({ app, browser, screen }) => {
@@ -8,11 +11,36 @@ test('the page opens offline and recovers', async ({ app, browser, screen }) => 
   await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);
   await browser.setNetwork('offline');
   await browser.reload();
-  await screen.getByRole('button', 'I’m in a hurry').tap();
+  await screen.getByRole('button', GIVE_WAY).tap();
   await expect(screen.getByText(/^Could not connect\./)).toBeVisible();
   await browser.setNetwork('online');
   await screen.getByRole('button', 'Try again').tap();
-  await expect(screen.getByRole('heading', 'The person ahead of you was future you.')).toBeVisible();
+  await expect(screen.getByRole('heading', 'You left 0.50 USDC for a later you.')).toBeVisible();
+});
+
+// Amplify は、画面を開く通信（dest が document）だけを新しい版へ移す。Service Worker が代わりに送ると、前の版に留まる
+test('reopening an installed page asks for it as a page', async ({ app, browser, screen }) => {
+  const asked: unknown[] = [];
+  const between = createServer(async (req, res) => {
+    if (req.url === '/en') asked.push(req.headers['sec-fetch-dest']);
+    const answer = await fetch(new URL(req.url ?? '/', app.baseUrl));
+    res.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? '' });
+    res.end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise<void>((done) => between.listen(0, 'localhost', done));
+  try {
+    await browser.goto(`http://localhost:${(between.address() as AddressInfo).port}/en`);
+    const ready = () => browser.evaluate(async () => Boolean(navigator.serviceWorker.controller));
+    await expect.poll(ready).toBe(true);
+    await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);
+    asked.length = 0;
+    await browser.reload();
+    await expect(screen.getByRole('button', GIVE_WAY)).toBeVisible();
+    expect(asked[0]).toBe('document'); // 続く1回は、オフライン用の保存
+  } finally {
+    between.closeAllConnections();
+    between.close();
+  }
 });
 
 test('opening offline keeps the chosen language', async ({ app, browser, screen }) => {
@@ -26,15 +54,15 @@ test('opening offline keeps the chosen language', async ({ app, browser, screen 
   await expect(screen.getByRole('link', '日本語')).toBeVisible();
   await browser.setNetwork('offline');
   await app.open('/');
-  await expect(screen.getByRole('button', 'I’m in a hurry')).toBeVisible();
+  await expect(screen.getByRole('button', GIVE_WAY)).toBeVisible();
 });
 
 test('answers from the server are never stored', async ({ app, browser, screen }) => {
   await app.open('/en');
   await expect.poll(() => browser.evaluate(async () => Boolean(await caches.match('/en')))).toBe(true);
   await browser.reload();
-  await screen.getByRole('button', 'I’m in a hurry').tap();
-  await expect(screen.getByRole('button', 'Thanks, I’ll go ahead')).toBeVisible();
+  await screen.getByRole('button', GIVE_WAY).tap();
+  await expect(screen.getByRole('button', 'On to a busy day')).toBeVisible();
   const stored = await browser.evaluate(async () => {
     const caches_ = await Promise.all((await caches.keys()).map((name) => caches.open(name)));
     return (await Promise.all(caches_.map((cache) => cache.keys()))).flat().map(({ url }) => new URL(url).pathname);

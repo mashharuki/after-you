@@ -3,5 +3,11 @@
   "minTokens": 60,
   "reporters": ["console"],
   "gitignore": true,
-  "ignore": ["**/packages/api-client/src/**", "**/openapi.json", "**/pnpm-lock.yaml", ".claude/skills/e2e/**"]
+  "ignore": [
+    "**/packages/api-client/src/**",
+    "**/openapi.json",
+    "**/pnpm-lock.yaml",
+    ".claude/skills/e2e/**",
+    "migrations/20270101000001_meeting_code.sql"
+  ]
 }
