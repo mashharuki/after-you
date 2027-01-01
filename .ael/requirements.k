@@ -136,8 +136,8 @@ ael.Requirement("match_shows_where_to_meet") {
 
 ael.Requirement("thanks_move_after_meeting") {
     title = "Thanks move after meeting"
-    statement = "The thanks in USDC move only after both people confirm they met and swapped, and cancelling before that moves nothing."
-    description = "お礼の USDC は、2人が会えて入れ替わったと押してから動く。その前に取り消すと何も動かない"
+    statement = "The thanks in USDC move only after both people confirm they met and swapped, and cancelling before that moves nothing. Once either person confirms, the payer cannot cancel alone for a day."
+    description = "お礼の USDC は、2人が会えて入れ替わったと押してから動く。その前に取り消すと何も動かない。どちらかが押したあとは、払う側だけでは1日たつまで取り消せない"
     rationale = "画面ラフ 2026-12-31 3. マッチ成立"
 }
 
@@ -190,6 +190,7 @@ impl.Bind(ref.requirement("story_starts_by_yielding")) {
 impl.Bind(ref.requirement("yield_pays_back")) {
     verified_by = [
         impl.symbol("giving_up_a_place_saves_all_the_thanks")
+        impl.symbol("trying_again_after_a_lost_answer_saves_the_thanks_only_once")
         impl.symbol("a_yielder_leaves_a_word_after_the_thanks_arrive")
         impl.symbol("test_giving_up_a_place_saves_all_the_thanks")
         impl.symbol("test_a_yielder_leaves_a_message_after_the_thanks_arrive")
@@ -220,6 +221,8 @@ impl.Bind(ref.requirement("yielder_sets_the_price")) {
 impl.Bind(ref.requirement("past_self_pays_in_market")) {
     verified_by = [
         impl.symbol("past_self_pays_in_the_market_with_the_message_left_behind")
+        impl.symbol("leaving_the_story_halfway_keeps_the_saved_usdc")
+        impl.symbol("test_leaving_the_story_halfway_returns_the_usdc")
         impl.symbol("test_an_offer_shows_who_pays_and_never_the_signs")
     ]
 }
@@ -292,6 +295,9 @@ impl.Bind(ref.requirement("way_out")) {
         impl.symbol("starting_over_after_a_lost_answer_hides_the_old_usdc")
         impl.symbol("the_page_opens_offline_and_recovers")
         impl.symbol("a_press_counts_while_the_screen_checks_for_news")
+        impl.symbol("a_refused_form_brings_the_reason_into_view")
+        impl.symbol("taking_an_offer_down_never_drops_an_unseen_match")
+        impl.symbol("test_withdrawing_never_drops_a_match_you_have_not_seen")
     ]
 }
 
@@ -336,5 +342,8 @@ impl.Bind(ref.requirement("thanks_move_after_meeting")) {
         impl.symbol("cancelling_a_match_returns_the_usdc")
         impl.symbol("test_thanks_move_after_both_confirm_they_met")
         impl.symbol("test_cancelling_a_match_moves_nothing")
+        impl.symbol("the_payer_cannot_take_the_thanks_back_after_the_other_person_pressed")
+        impl.symbol("thanks_that_arrive_while_the_app_is_closed_are_still_shown")
+        impl.symbol("test_a_confirmed_meeting_cannot_be_cancelled_by_the_payer")
     ]
 }

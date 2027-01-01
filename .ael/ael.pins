@@ -88,7 +88,7 @@
         "tests::after_you_db::test_only_the_match_sees_the_signs": {
           "file": "tests/after_you_db.py",
           "signature_hash": "76f1fc36704e41adb2c3cb6a1f8f779b79160964e78b0ef558c659ae9acbb1c0",
-          "body_hash": "1e50b520291fd01122a0cdb7b3e49d7c4805e13919c25620d6ce7e72c1558399"
+          "body_hash": "e06a4fb99b13e5cd98e8a4473a2fb46539dab826aef41e420b2a7c8b4e83e884"
         },
         "tests::screen::market.e2e::two_people_meet_by_their_signs_and_then_the_thanks_move": {
           "file": "tests/screen/market.e2e.ts",
@@ -137,9 +137,18 @@
           "signature_hash": "7abfd12a3f5f87833c9f6aca3e43d844c7a1b4a68bf0c4a4c49f9652309752a4",
           "body_hash": "17d050a892602698b33511637d09a4fb0d028ae1128c7f7c65f4bf1487e83b18"
         },
+        "tests::after_you_db::test_leaving_the_story_halfway_returns_the_usdc": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "848d7806cbc6a69d30fee4ef1cb250356c7b56cf6253b3a594d4fab45c6b1b00",
+          "body_hash": "ac279617d964e49a845c1db3adefb5d9171297b58621e04934cac5661738720f"
+        },
         "tests::screen::market.e2e::past_self_pays_in_the_market_with_the_message_left_behind": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "9b656bb05ea351bf25cd0fe6e262bcf7c74e0fa950daed598865d1f6b193ddf7"
+          "body_hash": "6fadf97bafc032f4f9bd7b352c73c0bf890cef916b1880f560345d84f1d07073"
+        },
+        "tests::screen::story.e2e::leaving_the_story_halfway_keeps_the_saved_usdc": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "4672d71528dd085325f78351b4a6be31ace4fea721573438071d84c2c8d97c07"
         }
       }
     },
@@ -160,7 +169,7 @@
         "tests::after_you_db::test_a_waiting_offer_keeps_its_terms": {
           "file": "tests/after_you_db.py",
           "signature_hash": "18b513fe19ffc4c2e2aa605ade96d790b2e7035728386c25a40121a8b7919d55",
-          "body_hash": "2f16204ca22bae5fe8bcb8a3a206cc729b07e2adc1991db9158cc0e1911168ed"
+          "body_hash": "f07454c5390359293c0b9d80406fd642a962df1e8db2a519be799b52cae71c6e"
         },
         "tests::screen::market.e2e::a_person_who_can_wait_posts_an_offer": {
           "file": "tests/screen/market.e2e.ts",
@@ -218,19 +227,32 @@
     },
     "requirement.thanks_move_after_meeting": {
       "verifier_symbols": {
+        "tests::after_you_db::test_a_confirmed_meeting_cannot_be_cancelled_by_the_payer": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "57869f34765e1de8b87713b8a18dcbae14a8ad8f9522e67fb81c7a272e4cd0ce",
+          "body_hash": "2ad457b307499455f0032145b3330b751a0b25a32a084aaa59c593db50abf882"
+        },
         "tests::after_you_db::test_cancelling_a_match_moves_nothing": {
           "file": "tests/after_you_db.py",
           "signature_hash": "6dec37c1da3da084d40647dc97ec7dde937938e8a5ce98ffb7d58ec5a6783ace",
-          "body_hash": "30ba40c9c08049d9eadf6089f65f4a91f116d2c7e374b0437c858f8ae152eb1d"
+          "body_hash": "cee86b3a9dbc4fb3b5e8bfc3bda88d808c923d27a96db19855815d14a3b3e229"
         },
         "tests::after_you_db::test_thanks_move_after_both_confirm_they_met": {
           "file": "tests/after_you_db.py",
           "signature_hash": "c38b9573d238c8fd333e848ef5a6b7cd5a7e506beffb88cee71103e19a3c8088",
-          "body_hash": "bd8afc1cda60db2ed224b08e8f957b9b171f780fe74986b60661374b353a4765"
+          "body_hash": "3b2b662abdc33a0081b793d0bd1ab2f897385a8ddd6a7c1d8f760c0d8d61d977"
         },
         "tests::screen::market.e2e::cancelling_a_match_returns_the_usdc": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "ca60f7080e5e01b1a23d9783eab007d9396f378dd32cea9d4d6901583d95b43d"
+        },
+        "tests::screen::market.e2e::thanks_that_arrive_while_the_app_is_closed_are_still_shown": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "6de155bbdf16410424439857cef03c8e366f89e1172d39528ae56f39f1fb41bd"
+        },
+        "tests::screen::market.e2e::the_payer_cannot_take_the_thanks_back_after_the_other_person_pressed": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "6482d64a6bd57d26afaab7bfed93be4b0c97f181251fc6a6704d6ec6962208dd"
         },
         "tests::screen::market.e2e::two_people_meet_by_their_signs_and_then_the_thanks_move": {
           "file": "tests/screen/market.e2e.ts",
@@ -281,6 +303,11 @@
     },
     "requirement.way_out": {
       "verifier_symbols": {
+        "tests::after_you_db::test_withdrawing_never_drops_a_match_you_have_not_seen": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "5c8982c99918b0aa8102de088867416d0cc1036a5bb183c63d3f80ee36d592d3",
+          "body_hash": "4eb17b7ed85e577edcc546c8f73e7d6d53a2aa8854a2d7765faed35340d71040"
+        },
         "tests::screen::install.e2e::the_page_opens_offline_and_recovers": {
           "file": "tests/screen/install.e2e.ts",
           "body_hash": "723d725b6247e9916f0a5bc990705ba9ea32680c8caaaea50bbdd912daa2c809"
@@ -288,6 +315,14 @@
         "tests::screen::market.e2e::a_press_counts_while_the_screen_checks_for_news": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "4509d3581374a8bc6f51798c3c181d32e8f95ab579e66429078a5f19107b8588"
+        },
+        "tests::screen::market.e2e::a_refused_form_brings_the_reason_into_view": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "9096903e4735831a975357489dd5345ebe22d8007b2a19323a342e8cb8cd30fa"
+        },
+        "tests::screen::market.e2e::taking_an_offer_down_never_drops_an_unseen_match": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "2cd9c354abfe0ecd40e6db08a3be0c20164034dcde19e91fd54da669b8e06ba0"
         },
         "tests::screen::story.e2e::a_request_that_ended_elsewhere_offers_only_a_fresh_start": {
           "file": "tests/screen/story.e2e.ts",
@@ -309,7 +344,7 @@
         "tests::after_you_db::test_giving_up_a_place_saves_all_the_thanks": {
           "file": "tests/after_you_db.py",
           "signature_hash": "2003289a8840c29ebd4e02f09d7313e8f21d05eca23f302154d90d69ab2008f9",
-          "body_hash": "069714f8097fed327e0fc93cf26f0d6d5aba1a94f0c61690501a8ca8ee0a7e69"
+          "body_hash": "51c48e28b26d644beac0beb5e134b2de5affa3cfe719fed4e709e93c82f26996"
         },
         "tests::screen::market.e2e::a_yielder_leaves_a_word_after_the_thanks_arrive": {
           "file": "tests/screen/market.e2e.ts",
@@ -318,6 +353,10 @@
         "tests::screen::story.e2e::giving_up_a_place_saves_all_the_thanks": {
           "file": "tests/screen/story.e2e.ts",
           "body_hash": "c9f9cd3abad7b2305e987c5a147d8d2f41dfc4069ece98e38be58d710e6bb0c6"
+        },
+        "tests::screen::story.e2e::trying_again_after_a_lost_answer_saves_the_thanks_only_once": {
+          "file": "tests/screen/story.e2e.ts",
+          "body_hash": "f82155b10b29f4e49556ca5dd2a40d32ffeb776bb14f339462e3a24dfbc5d55f"
         }
       }
     },
@@ -372,7 +411,7 @@
         "tests::after_you_db::test_only_the_match_sees_the_signs": {
           "file": "tests/after_you_db.py",
           "signature_hash": "76f1fc36704e41adb2c3cb6a1f8f779b79160964e78b0ef558c659ae9acbb1c0",
-          "body_hash": "1e50b520291fd01122a0cdb7b3e49d7c4805e13919c25620d6ce7e72c1558399"
+          "body_hash": "e06a4fb99b13e5cd98e8a4473a2fb46539dab826aef41e420b2a7c8b4e83e884"
         },
         "tests::after_you_db::test_solo_lines_belong_to_one_signed_in_person": {
           "file": "tests/after_you_db.py",
@@ -469,7 +508,7 @@
         "tests::after_you_db::test_only_the_match_sees_the_signs": {
           "file": "tests/after_you_db.py",
           "signature_hash": "76f1fc36704e41adb2c3cb6a1f8f779b79160964e78b0ef558c659ae9acbb1c0",
-          "body_hash": "1e50b520291fd01122a0cdb7b3e49d7c4805e13919c25620d6ce7e72c1558399"
+          "body_hash": "e06a4fb99b13e5cd98e8a4473a2fb46539dab826aef41e420b2a7c8b4e83e884"
         },
         "tests::after_you_db::test_the_first_visit_meets_the_past_self": {
           "file": "tests/after_you_db.py",
@@ -497,7 +536,7 @@
         "tests::after_you_db::test_cancelling_a_match_moves_nothing": {
           "file": "tests/after_you_db.py",
           "signature_hash": "6dec37c1da3da084d40647dc97ec7dde937938e8a5ce98ffb7d58ec5a6783ace",
-          "body_hash": "30ba40c9c08049d9eadf6089f65f4a91f116d2c7e374b0437c858f8ae152eb1d"
+          "body_hash": "cee86b3a9dbc4fb3b5e8bfc3bda88d808c923d27a96db19855815d14a3b3e229"
         },
         "tests::after_you_db::test_giving_up_a_place_cancels_your_own_request": {
           "file": "tests/after_you_db.py",
@@ -512,7 +551,7 @@
         "tests::after_you_db::test_thanks_move_after_both_confirm_they_met": {
           "file": "tests/after_you_db.py",
           "signature_hash": "c38b9573d238c8fd333e848ef5a6b7cd5a7e506beffb88cee71103e19a3c8088",
-          "body_hash": "bd8afc1cda60db2ed224b08e8f957b9b171f780fe74986b60661374b353a4765"
+          "body_hash": "3b2b662abdc33a0081b793d0bd1ab2f897385a8ddd6a7c1d8f760c0d8d61d977"
         },
         "tests::after_you_db::test_two_people_swap_and_nobody_else_moves": {
           "file": "tests/after_you_db.py",
@@ -597,7 +636,7 @@
       "signatures": {
         "apps::web::lib::perform::perform": {
           "file": "apps/web/lib/perform.ts",
-          "signature_hash": "2b3badd653b47d820dab642809aff04a4efde125247bc6062009a10f38ffe3df"
+          "signature_hash": "34fa39b1912d1253a21fa569a923aa4347e907d4c1726665acd810d5d1bb90db"
         }
       }
     },
