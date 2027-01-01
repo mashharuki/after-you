@@ -1,11 +1,11 @@
-import { Deal } from '@after-you/contract';
+import { CancelOfferBody, Deal } from '@after-you/contract';
 import { z } from 'zod';
 import { dbRoute } from '@/lib/backend';
 
 export const POST = dbRoute({
-  input: z.object({ id: z.uuid() }),
+  input: CancelOfferBody.extend({ id: z.uuid() }),
   fn: 'cancel_offer',
-  args: ({ id }) => ({ p_offer: id }),
+  args: ({ id, matchId }) => ({ p_offer: id, p_match: matchId }),
   output: Deal,
   status: 200,
 });

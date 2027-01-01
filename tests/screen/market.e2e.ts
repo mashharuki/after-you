@@ -66,12 +66,12 @@ async function askWithSigns(screen: Screen) {
   await press(screen, 'Ask on these terms');
 }
 
-async function postOffer(app: App, screen: Screen, place: string, chooseThanks: () => Promise<void>) {
+async function sendOffer(app: App, screen: Screen, place: string, line: string, chooseThanks: () => Promise<void>) {
   await app.open('/en/offers');
   await press(screen, 'I can wait: post an offer');
   await screen.getByLabel('Place').selectOption(place);
   await screen.getByLabel('Kind of line').selectOption('Platforms');
-  await screen.getByLabel(/^Which line/).fill('Platform 2, car 3');
+  await screen.getByLabel(/^Which line/).fill(line);
   await screen.getByLabel(/^How far ahead/).fill('12');
   await chooseThanks();
   await screen.getByLabel('How long you stay in line').selectOption('30 minutes from now');
@@ -79,6 +79,10 @@ async function postOffer(app: App, screen: Screen, place: string, chooseThanks: 
   await screen.getByLabel('Clothing or item').selectOption('Hat');
   await screen.getByLabel('Passphrase').selectOption('Melon (メロン)');
   await press(screen, 'Post this offer');
+}
+
+async function postOffer(app: App, screen: Screen, place: string, chooseThanks: () => Promise<void>) {
+  await sendOffer(app, screen, place, 'Platform 2, car 3', chooseThanks);
   await heading(screen, 'Your offer is up.');
 }
 
@@ -152,6 +156,7 @@ test('past self pays in the market with the message left behind', async ({ app, 
   await press(screen, 'After you. “You can do this, me.”');
   await heading(screen, 'You left 0.50 USDC for a later you.');
   await search(app, screen, 'Ueno Zoo');
+  await expect(cards(browser)).toHaveCount(1); // 前に来た人には、探す前から全部の条件が並んでいる
   await cards(browser).tap();
   await expect(screen.getByText('You, just now: pays 0.50 USDC.')).toBeVisible();
   await expect(screen.getByText('The trial USDC from the app pays 1.00 USDC.')).toBeVisible();
@@ -222,6 +227,63 @@ test('cancelling a match returns the USDC', async ({ app, screen, browser }) => 
   await askWithSigns(screen);
   await press(screen, 'We met and swapped');
   await heading(screen, 'You swapped places.');
+});
+
+test('the payer cannot take the thanks back after the other person pressed', async ({ app, screen, browser }) => {
+  const other = await someoneElse(app);
+  await other.offer({ spot: 'usj' });
+  await search(app, screen, 'usj');
+  await cards(browser).tap();
+  await askWithSigns(screen);
+  await expect(screen.getByRole('button', 'Cancel')).toBeVisible();
+  await other.met();
+  // まだ相手の「会えた」を知らない画面から取り消す
+  await press(screen, 'Cancel');
+  await expect(screen.getByText(/^Someone already pressed “We met”/)).toBeVisible();
+  await expect(screen.getByText(/^The other person pressed “We met”/)).toBeVisible();
+  await expect(screen.getByRole('button', 'Cancel')).toHaveCount(0);
+  await press(screen, 'We met and swapped');
+  await heading(screen, 'You swapped places.');
+});
+
+test('taking an offer down never drops an unseen match', async ({ app, screen }) => {
+  await postOffer(app, screen, 'Tokyo Dome', () => press(screen, '0.50'));
+  const other = await someoneElse(app);
+  await other.takeAt('Tokyo Dome');
+  await press(screen, 'Take the offer down');
+  await heading(screen, 'It’s a match.');
+  await expect(screen.getByText(/^Things changed before you pressed/)).toBeVisible();
+  expect(await other.deal()).toMatchObject({ status: 'matched' });
+  await press(screen, 'Cancel');
+  await heading(screen, 'This swap is off.');
+});
+
+test('thanks that arrive while the app is closed are still shown', async ({ app, screen }) => {
+  await postOffer(app, screen, 'Makuhari Messe', () => press(screen, '0.50'));
+  const other = await someoneElse(app);
+  await other.takeAt('Makuhari');
+  await press(screen, 'Check for news');
+  await press(screen, 'We met and swapped');
+  await expect(screen.getByText('You pressed it. Waiting for the other person.')).toBeVisible();
+  await other.met();
+  await app.open('/en/offers');
+  await press(screen, 'See how your last swap ended');
+  await expect(screen.getByText('You received 0.50 USDC as thanks.')).toBeVisible();
+  await press(screen, '“You can do this, me.”');
+  await expect(screen.getByText(/That is waiting for a later you\.$/)).toBeVisible();
+});
+
+test('a refused form brings the reason into view', async ({ app, screen, browser }) => {
+  await sendOffer(app, screen, 'Shinagawa Station', '500円', () => press(screen, '0.50'));
+  await expect(screen.getByText('Something in that request was not right.')).toBeVisible();
+  const seen = await browser.evaluate(() => {
+    const note = [...document.querySelectorAll('p')].find((p) =>
+      p.textContent?.startsWith('Something in that request'),
+    );
+    const { top, bottom } = note?.getBoundingClientRect() ?? { top: -1, bottom: -1 };
+    return top >= 0 && bottom <= innerHeight;
+  });
+  expect(seen).toBe(true);
 });
 
 test('a press counts while the screen checks for news', async ({ app, screen, browser }) => {

@@ -11,6 +11,7 @@ import {
 } from '@after-you/api-client';
 import { canRetry, explain } from './client';
 import { isLive, type MarketEvent, type Trade } from './market';
+import type { Note } from './story';
 
 type Finished = Extract<MarketEvent, { type: 'finished' }>;
 
@@ -24,7 +25,7 @@ async function next(trade: Trade): Promise<Finished> {
       const deal = await latest();
       if (deal && isLive(deal)) return showing(deal);
       const { data } = await findOffers({ body: {}, throwOnError: true });
-      return { type: 'finished', changes: { offers: data.offers } };
+      return { type: 'finished', changes: { deal, offers: data.offers } };
     }
     case 'search': {
       const { query, kind, free } = trade;
@@ -43,8 +44,10 @@ async function next(trade: Trade): Promise<Finished> {
     }
     case 'met':
       return showing((await confirmMeeting({ path: { id: trade.matchId }, throwOnError: true })).data);
-    case 'cancel':
-      return showing((await cancelOffer({ path: { id: trade.offerId }, throwOnError: true })).data);
+    case 'cancel': {
+      const { offerId: id, matchId } = trade;
+      return showing((await cancelOffer({ path: { id }, body: { matchId }, throwOnError: true })).data);
+    }
     case 'say': {
       const { offerId: id, message } = trade;
       return showing((await leaveMessage({ path: { id }, body: { message }, throwOnError: true })).data);
@@ -56,13 +59,15 @@ async function next(trade: Trade): Promise<Finished> {
   }
 }
 
+/** 返事だけが届かなかったときや、相手が先に動いたとき。サーバーにある今の約束を見せる */
+const MOVED: Note[] = ['DEAL_IN_PROGRESS', 'DEAL_CHANGED', 'ALREADY_MET', 'ASK_CLOSED'];
+
 export async function trade(command: Trade): Promise<MarketEvent> {
   try {
     return await next(command);
   } catch (error) {
     const note = explain(error);
-    // 返事だけが届かなかったときや、相手が先に動いたとき。サーバーにある今の約束を見せる
-    if (note === 'DEAL_IN_PROGRESS' || note === 'ASK_CLOSED') {
+    if (MOVED.includes(note)) {
       const deal = await latest().catch(() => null);
       if (deal) return { ...showing(deal), note };
     }

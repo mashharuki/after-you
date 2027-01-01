@@ -71,6 +71,12 @@ export function Market({ lang }: { lang: Lang }) {
     top.current?.focus({ preventScroll: true });
   }, [view.at]);
 
+  // 長いフォームの下で押した人にも、断られた理由が見えるようにする
+  const notice = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if ('note' in status && status.note) notice.current?.scrollIntoView({ block: 'nearest' });
+  }, [status]);
+
   const leave = useEffectEvent(() => {
     if (history.state?.inside || !inside) return;
     open({ at: 'search' });
@@ -99,7 +105,7 @@ export function Market({ lang }: { lang: Lang }) {
     <main className={base.page}>
       <Header lang={lang} path="/offers" />
       <div ref={top} tabIndex={-1} className={css.view}>
-        <div className={css.notice} aria-live="polite">
+        <div ref={notice} className={css.notice} aria-live="polite">
           {'note' in status && status.note && <p>{copy.notes[status.note]}</p>}
           {retry && <Press tools={tools} label={copy.actions.retry} act={() => run(retry)} />}
         </div>

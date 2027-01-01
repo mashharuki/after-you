@@ -654,6 +654,16 @@
             "required": true
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOfferBody"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "取り消した約束",
@@ -990,7 +1000,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40,
-            "pattern": "^(?!.*([@¥￥$＄€]|[uU][sS][dD]|:\\/\\/|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円)).*$",
+            "pattern": "^(?!.*([@＠¥￥$＄€]|[uU][sS][dD]|:\\/\\/|[0-9０-９]{5}|[0-9０-９](?:[-‐-―−－ー.．・()（） 　]*[0-9０-９]){8}|[0-9０-９万千百][ 　]*円)).*$",
             "description": "どの列か。お金の話と連絡先は書けない"
           },
           "minutesSooner": {
@@ -1116,6 +1126,27 @@
           "signs"
         ]
       },
+      "CancelOfferBody": {
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "画面に出ていたマッチ。まだ無ければ null"
+          }
+        },
+        "required": [
+          "matchId"
+        ]
+      },
       "Line": {
         "type": "object",
         "properties": {
@@ -1213,6 +1244,8 @@
               "NOBODY_CAN_YIELD",
               "OFFER_GONE",
               "DEAL_IN_PROGRESS",
+              "DEAL_CHANGED",
+              "ALREADY_MET",
               "NOT_ENOUGH_USDC",
               "UNAVAILABLE"
             ]
@@ -1523,6 +1556,10 @@
             ],
             "additionalProperties": false,
             "description": "「会えた・入れ替わった」を押したか"
+          },
+          "cancellable": {
+            "type": "boolean",
+            "description": "1人で取り消せるか。払う側は、どちらかが「会えた」を押すと、マッチから1日たつまで取り消せない"
           }
         },
         "required": [
@@ -1530,7 +1567,8 @@
           "meet",
           "mine",
           "partner",
-          "met"
+          "met",
+          "cancellable"
         ],
         "additionalProperties": false
       },

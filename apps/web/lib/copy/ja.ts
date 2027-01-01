@@ -19,6 +19,8 @@ const notes: Record<Note, string> = {
   NOBODY_CAN_YIELD: '今は、入れ替われる人がいません。',
   OFFER_GONE: 'この条件は、もう選べません。時間切れか、ほかの人が先に選びました。',
   DEAL_IN_PROGRESS: '進んでいる約束があります。先にそちらを終わらせてください。',
+  DEAL_CHANGED: '押す前に、相手が動きました。今の様子を確かめて、もう一度選んでください。',
+  ALREADY_MET: 'もう「会えた」が押されています。お礼を払う側だけでは、取り消せません。',
   NOT_ENOUGH_USDC: 'お礼の USDC が足りません。だれかにゆずると貯まります。',
   UNAVAILABLE: 'つながりませんでした。少し待ってから、もう一度押してください。',
 };
@@ -163,6 +165,7 @@ export const ja = {
       away: (distance: string) => `約${distance}`,
       post: '待てるので、条件を出す',
       ongoing: '進んでいる約束を見る',
+      ended: '前の約束の結果を見る',
     },
     detail: {
       title: (n: number) => `${n}分早くなります。`,
@@ -232,6 +235,8 @@ export const ja = {
       met: '会えた・入れ替わった',
       cancel: '取り消す',
       withdraw: '条件を取り下げる',
+      locked:
+        '「会えた」が押されたので、あなただけでは取り消せません。まちがいなら、相手に取り消してもらってください。マッチから1日たつと、あなたも取り消せます。',
       refresh: '今の様子を見る',
     },
   },

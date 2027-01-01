@@ -75,6 +75,13 @@ export type AskOfferBody = {
     signs: Signs;
 };
 
+export type CancelOfferBody = {
+    /**
+     * 画面に出ていたマッチ。まだ無ければ null
+     */
+    matchId: string | null;
+};
+
 export type Line = {
     queueId: string;
     minutesPerPerson: number;
@@ -105,7 +112,7 @@ export type Line = {
  * 説明の文は画面が言語ごとに持つ
  */
 export type ApiError = {
-    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'NOT_ENOUGH_USDC' | 'UNAVAILABLE';
+    code: 'BAD_REQUEST' | 'SIGN_IN_REQUIRED' | 'NOT_IN_LINE' | 'ALREADY_IN_LINE' | 'ALREADY_ASKING' | 'ASK_CLOSED' | 'LINE_MOVED' | 'NOBODY_CAN_YIELD' | 'OFFER_GONE' | 'DEAL_IN_PROGRESS' | 'DEAL_CHANGED' | 'ALREADY_MET' | 'NOT_ENOUGH_USDC' | 'UNAVAILABLE';
 };
 
 export type Ask = {
@@ -220,6 +227,10 @@ export type Match = {
         me: boolean;
         partner: boolean;
     };
+    /**
+     * 1人で取り消せるか。払う側は、どちらかが「会えた」を押すと、マッチから1日たつまで取り消せない
+     */
+    cancellable: boolean;
 };
 
 export type FoundOffers = {
@@ -625,7 +636,7 @@ export type AskOfferResponses = {
 export type AskOfferResponse = AskOfferResponses[keyof AskOfferResponses];
 
 export type CancelOfferData = {
-    body?: never;
+    body: CancelOfferBody;
     path: {
         id: string;
     };

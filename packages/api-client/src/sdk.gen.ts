@@ -129,7 +129,11 @@ export const askOffer = <ThrowOnError extends boolean = false>(options: Options<
 export const cancelOffer = <ThrowOnError extends boolean = false>(options: Options<CancelOfferData, ThrowOnError>): RequestResult<CancelOfferResponses, CancelOfferErrors, ThrowOnError> => (options.client ?? client).post<CancelOfferResponses, CancelOfferErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/offers/{id}/cancel',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

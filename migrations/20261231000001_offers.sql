@@ -46,7 +46,7 @@ create table public.offers (           -- 「この条件なら待てます」
   kind text not null check (kind in ('platform', 'counter', 'facility')),
   -- 自分で書けるのはここだけ。お金の話と連絡先は受け取らない（contract の LineText と同じ）
   line text not null check (char_length(btrim(line)) between 1 and 40
-    and line !~ '[@¥￥$＄€]|[uU][sS][dD]|://|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円'),
+    and line !~ '[@＠¥￥$＄€]|[uU][sS][dD]|://|[0-9０-９]{5}|[0-9０-９](?:[-‐-―−－ー.．・()（） 　]*[0-9０-９]){8}|[0-9０-９万千百][ 　]*円'),
   minutes_sooner int not null check (minutes_sooner between 1 and 60),
   thanks int not null check (thanks between 0 and 5000000 and thanks % 100000 = 0),  -- 0 は「お礼なしでいいよ」
   until timestamptz not null,
@@ -112,6 +112,14 @@ returns jsonb language sql stable set search_path = '' as $$
     where w.before < o.thanks) y
 $$;
 
+-- お礼をもらう側は、いつでも取り消せる。払う側は、どちらかが「会えた」を押したら1人では取り消せない。
+-- 相手がいなくなっても押さえた分が戻るように、マッチから1日たてば取り消せる
+create function private.cancellable(p_me text, m public.matches)
+returns boolean language sql stable set search_path = '' as $$
+  select a.user_id <> p_me or not (m.hurrier_met or m.yielder_met) or a.created_at < now() - interval '1 day'
+  from public.asks a where a.id = m.ask_id
+$$;
+
 -- 本人から見た約束。目印は、マッチしている間だけ見せる
 create function private.deal(p_me text)
 returns jsonb language sql stable set search_path = '' as $$
@@ -131,7 +139,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'message', (select l.message_key from public.matches m join public.usdc_lots l on l.id = m.lot_id
       where m.offer_id = o.id and l.owner_id = p_me),
     'match', case when d.status = 'matched' then (
-      select jsonb_build_object('matchId', m.ask_id, 'meet', o.meet,
+      select jsonb_build_object('matchId', m.ask_id, 'meet', o.meet, 'cancellable', private.cancellable(p_me, m),
         'mine', case d.role when 'hurrier' then h.signs else y.signs end,
         'partner', case d.role when 'hurrier' then y.signs else h.signs end,
         'met', case d.role when 'hurrier' then jsonb_build_object('me', m.hurrier_met, 'partner', m.yielder_met)
@@ -246,8 +254,9 @@ begin
   return private.deal(me);
 end $$;
 
--- 取り消す。押さえた分は元の束に戻る。頼んだ人が取り消すと条件はまた選べ、出した人が取り消すと条件も終わる
-create function public.cancel_offer(p_offer uuid)
+-- 取り消す。押さえた分は元の束に戻る。頼んだ人が取り消すと条件はまた選べ、出した人が取り消すと条件も終わる。
+-- p_match は、押した人の画面に出ていたマッチ。今と違えば、知らない約束を壊さないように止める
+create function public.cancel_offer(p_offer uuid, p_match uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare me text := (select auth.uid()); o public.offers; a public.asks;
 begin
@@ -255,7 +264,10 @@ begin
   select k.* into a from public.asks k join public.matches m on m.ask_id = k.id
     where m.offer_id = o.id and k.status = 'open' for update of k;
   if me is null or (o.user_id is distinct from me and a.user_id is distinct from me) then raise exception 'ASK_CLOSED'; end if;
+  if a.id is distinct from p_match then raise exception 'DEAL_CHANGED'; end if;
   if a.id is not null then
+    if not (select private.cancellable(me, m) from public.matches m where m.ask_id = a.id) then
+      raise exception 'ALREADY_MET'; end if;
     perform private.give_back(a.id);
     update public.asks set status = 'closed' where id = a.id;
   end if;

@@ -22,7 +22,7 @@ export type Trade =
   | { do: 'post'; body: PostOfferBody }
   | { do: 'ask'; offer: FoundOffer; signs: Signs }
   | { do: 'met'; matchId: string }
-  | { do: 'cancel'; offerId: string }
+  | { do: 'cancel'; offerId: string; matchId: string | null }
   | { do: 'say'; offerId: string; message: MessageKey }
   | { do: 'refresh' };
 

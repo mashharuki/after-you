@@ -152,7 +152,7 @@ def test_random_moves_never_create_usdc():
     ok(f"でたらめ操作で{done}回の入れ替え、違反0", (done > 20, bad), (True, 0))
 
 POST, FIND, TAKE = "select post_offer(%s,%s,%s,%s,%s,%s,%s,%s,%s)", "select find_offers(%s,%s,%s)", "select ask_offer(%s,%s,%s)"
-MET, CANCEL, DEAL = "select confirm_meeting(%s)", "select cancel_offer(%s)", "select my_deal()"
+MET, CANCEL, DEAL = "select confirm_meeting(%s)", "select cancel_offer(%s,%s)", "select my_deal()"
 WORD = "select leave_message(%s,%s)"
 def post(user, spot="kyoto", kind="platform", line="3号車の列", sooner=10, thanks=5 * D, stay=30):
     """条件を出す。目印はいつも、列の先頭、赤い上着、ペンギン"""
@@ -169,8 +169,9 @@ def test_a_waiting_offer_keeps_its_terms():
     ok("30分後に終わる", db.execute("select round(extract(epoch from until - created_at) / 60)::int from offers where id=%s", (o["offerId"],)).fetchone()[0], 30)
     ok("同時に2つは出せない", post("wait1"), "ERR DEAL_IN_PROGRESS")
     ok("サインインなしでは出せない", post(""), "ERR SIGN_IN_REQUIRED")
-    ok("お金や連絡先は列の説明に書けない", [post(f"bad{i}", line=x)[:34] for i, x in enumerate(("500円で譲ります", "$5 please", "me@example.com", "https://x.example", "09012345678", "3 usdc please"))], ["ERR new row for relation \"offers\" "] * 6)
-    ok("取り下げると見えなくなる", (call("wait1", CANCEL, (o["offerId"],))["status"], real(found("seek1", "京都"))), ("cancelled", []))
+    ok("お金や連絡先は列の説明に書けない", [post(f"bad{i}", line=x)[:34] for i, x in enumerate(("500円で譲ります", "$5 please", "me@example.com", "https://x.example", "09012345678", "3 usdc please", "090-1234-5678", "０９０ １２３４ ５６７８", "(03) 1234.5678", "me＠example.com"))], ["ERR new row for relation \"offers\" "] * 10)
+    ok("番線や号車や時刻は書ける", [post(f"fine{i}", spot="sapporo", line=x)[:3] != "ERR" for i, x in enumerate(("2番線 3-4号車", "1-2-3 番窓口", "10:30-11:30 の回", "12/31 10:30 の回"))], [True] * 4)
+    ok("取り下げると見えなくなる", (call("wait1", CANCEL, (o["offerId"], None))["status"], real(found("seek1", "京都"))), ("cancelled", []))
 
 def test_offers_are_found_by_place_soonest_first():
     clear(); a, b, c = post("p1", sooner=5), post("p2", sooner=20), post("p3", sooner=12); post("p4", spot="hakata")
@@ -226,10 +227,10 @@ def test_only_the_match_sees_the_signs():
     ok("出した人に、頼んだ人の目印が見える", (h["role"], h["match"]["partner"], h["match"]["mine"]), ("yielder", {"wear": "blue_top", "word": "melon"}, {"wear": "red_top", "word": "penguin"}))
     ok("名前も利用者IDも返さない", [u in str(m) + str(h) for u in ("host", "guest")], [False, False])
     ok("ほかの人には見えず、選べない", (call("nosy", DEAL), real(found("nosy", "京都")), match("nosy", o)), (None, [], "ERR OFFER_GONE"))
-    ok("ほかの人は進めも取り消しもできない", (call("nosy", MET, (m["match"]["matchId"],)), call("nosy", CANCEL, (o,))), ("ERR ASK_CLOSED", "ERR ASK_CLOSED"))
+    ok("ほかの人は進めも取り消しもできない", (call("nosy", MET, (m["match"]["matchId"],)), call("nosy", CANCEL, (o, m["match"]["matchId"]))), ("ERR ASK_CLOSED", "ERR ASK_CLOSED"))
     ok("表は直接読めない", [call("nosy", f"select count(*) from {t}")[:21] for t in ("offers", "matches", "asks")], ["ERR permission denied"] * 3)
     ok("自分の条件には頼めない", match("host2", post("host2")), "ERR DEAL_IN_PROGRESS")
-    ok("取り消すと、目印はもう見えない", (call("guest", CANCEL, (o,))["match"], call("host", DEAL)["match"]), (None, None))
+    ok("取り消すと、目印はもう見えない", (call("guest", CANCEL, (o, m["match"]["matchId"]))["match"], call("host", DEAL)["match"]), (None, None))
 
 def test_thanks_move_after_both_confirm_they_met():
     clear(); earn("payer", 3 * D); o = post("taker"); m = match("payer", o)["match"]["matchId"]
@@ -238,7 +239,7 @@ def test_thanks_move_after_both_confirm_they_met():
     call("payer", MET, (m,)); ok("同じ人が2度押しても動かない", left("taker"), 0)
     ok("届く前に一言は残せない", call("taker", WORD, (o, "coffee")), "ERR ASK_CLOSED")
     b = call("taker", MET, (m,)); ok("2人とも押すと届く", (b["status"], b["wallet"], b["message"], call("payer", DEAL)["status"]), ("done", {"saved": 5 * D, "trial": 10 * D}, None, "done"))
-    ok("終わったあとは取り消せず、2度は届かない", (call("payer", CANCEL, (o,)), call("taker", MET, (m,)), left("taker")), ("ERR ASK_CLOSED", "ERR ASK_CLOSED", 5 * D))
+    ok("終わったあとは取り消せず、2度は届かない", (call("payer", CANCEL, (o, m)), call("taker", MET, (m,)), left("taker")), ("ERR ASK_CLOSED", "ERR ASK_CLOSED", 5 * D))
     ok("合計は変わらない", total(), 0)
 
 def test_a_yielder_leaves_a_message_after_the_thanks_arrive():
@@ -251,13 +252,32 @@ def test_a_yielder_leaves_a_message_after_the_thanks_arrive():
 
 def test_cancelling_a_match_moves_nothing():
     clear(); earn("shy", 2 * D); found("shy"); was = (left("shy"), left("shy", source="trial"), total()); o = post("calm1")
-    m = match("shy", o)["match"]["matchId"]; call("calm1", MET, (m,)); call("shy", CANCEL, (o,))
+    m = match("shy", o)["match"]["matchId"]; call("shy", CANCEL, (o, m))
     ok("頼んだ人が取り消すと、貯めた分もお試しも元どおり", (left("shy"), left("shy", source="trial"), total()), was)
     ok("条件はまた選べる", (call("calm1", DEAL)["status"], [x["offerId"] for x in real(found("shy", "京都"))]), ("waiting", [o]))
-    ok("前の相手との「会えた」は、次の相手に使えない", (match("next", o)["match"]["met"], call("calm1", MET, (m,))), ({"me": False, "partner": False}, "ERR ASK_CLOSED"))
-    call("calm1", CANCEL, (o,)); ok("出した人が取り消すと、条件も消える", (call("next", DEAL)["status"], left("next", source="trial"), left("calm1"), real(found("shy", "京都"))), ("cancelled", 10 * D, 0, []))
+    n = match("next", o)["match"]; ok("前の相手との「会えた」は、次の相手に使えない", (n["met"], call("calm1", MET, (m,))), ({"me": False, "partner": False}, "ERR ASK_CLOSED"))
+    call("calm1", CANCEL, (o, n["matchId"])); ok("出した人が取り消すと、条件も消える", (call("next", DEAL)["status"], left("next", source="trial"), left("calm1"), real(found("shy", "京都"))), ("cancelled", 10 * D, 0, []))
     a = match("shy", post("calm2")); k = db.execute("select id from asks where id=%s", (a["match"]["matchId"],)).fetchone()[0]
     ok("列の頼みの取り消しでは、マッチを壊せない", (call("shy", CLOSE, (k,)), call("shy", DEAL)["status"]), ("ERR ASK_CLOSED", "matched"))
+
+def test_a_confirmed_meeting_cannot_be_cancelled_by_the_payer():
+    clear(); o = post("gave"); m = match("dodger", o)["match"]["matchId"]
+    ok("だれも押していなければ、取り消せる", call("dodger", DEAL)["match"]["cancellable"], True)
+    call("gave", MET, (m,)); ok("ゆずった人が押したあとは、頼んだ人だけでは取り消せない", (call("dodger", CANCEL, (o, m)), call("dodger", DEAL)["match"]["cancellable"], left("dodger", source="trial")), ("ERR ALREADY_MET", False, 5 * D))
+    call("dodger", MET, (m,)); ok("お礼は届く", left("gave"), 5 * D)
+    o = post("gave"); m = match("dodger", o)["match"]["matchId"]; call("dodger", MET, (m,))
+    ok("自分が押したあとも、頼んだ人だけでは取り消せない", call("dodger", CANCEL, (o, m)), "ERR ALREADY_MET")
+    ok("お礼をもらう側は、いつでも取り消せる", (call("gave", DEAL)["match"]["cancellable"], call("gave", CANCEL, (o, m))["status"], left("dodger", source="trial")), (True, "cancelled", 5 * D))
+    o = post("gave"); m = match("dodger", o)["match"]["matchId"]; call("gave", MET, (m,))
+    db.execute("update asks set created_at = now() - interval '25 hours' where id=%s", (m,))
+    ok("相手がいなくなっても、1日たてば取り消せる", (call("dodger", DEAL)["match"]["cancellable"], call("dodger", CANCEL, (o, m))["status"], left("dodger", source="trial")), (True, "cancelled", 5 * D)); ok("合計は変わらない", total(), 0)
+
+def test_withdrawing_never_drops_a_match_you_have_not_seen():
+    clear(); o = post("stale"); m = match("walker", o)["match"]["matchId"]
+    ok("マッチを知らずに取り下げても、約束は残る", (call("stale", CANCEL, (o, None)), call("walker", DEAL)["status"]), ("ERR DEAL_CHANGED", "matched"))
+    ok("知ってからなら取り消せる", call("stale", CANCEL, (o, m))["status"], "cancelled")
+    o = post("stale"); m = match("walker", o)["match"]["matchId"]; call("walker", CANCEL, (o, m)); n = match("runner", o)["match"]["matchId"]
+    ok("前のマッチのつもりで、次の人との約束を壊さない", (call("stale", CANCEL, (o, m)), call("runner", DEAL)["match"]["matchId"]), ("ERR DEAL_CHANGED", n))
 
 def test_simulated_offers_use_only_simulated_usdc():
     clear(); earn("tryout", 9 * D); l = found("tryout"); ok("1人で開いても、模擬と分かる条件がある", ({x["simulated"] for x in l}, len(l) >= 3), ({True}, True))

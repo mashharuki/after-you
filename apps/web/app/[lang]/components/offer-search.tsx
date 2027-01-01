@@ -36,9 +36,9 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
     <>
       <h2 className={base.title}>{words.title}</h2>
       <p className={base.sub}>{words.sub}</p>
-      {isLive(deal) && (
+      {deal && (
         <div className={`${base.actions} ${css.ongoing}`}>
-          <Press tools={tools} label={words.ongoing} act={resume} main />
+          <Press tools={tools} label={isLive(deal) ? words.ongoing : words.ended} act={resume} main={isLive(deal)} />
         </div>
       )}
       <form

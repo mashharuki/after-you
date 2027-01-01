@@ -59,6 +59,8 @@ export const en: Copy = {
     NOBODY_CAN_YIELD: 'Nobody can swap with you right now.',
     OFFER_GONE: 'This offer is gone. Its time ran out, or someone else chose it first.',
     DEAL_IN_PROGRESS: 'You already have a swap in progress. Finish that one first.',
+    DEAL_CHANGED: 'Things changed before you pressed. Check how it stands now and choose again.',
+    ALREADY_MET: 'Someone already pressed “We met”. The person who pays can’t cancel alone.',
     NOT_ENOUGH_USDC: 'You don’t have enough USDC for the thanks. Let someone go first to save some.',
     UNAVAILABLE: 'Could not connect. Wait a moment and try again.',
   },
@@ -150,6 +152,7 @@ export const en: Copy = {
       away: (distance) => `About ${distance}`,
       post: 'I can wait: post an offer',
       ongoing: 'See your swap in progress',
+      ended: 'See how your last swap ended',
     },
     detail: {
       title: (n) => `You get in ${n} minutes sooner.`,
@@ -221,6 +224,8 @@ export const en: Copy = {
       met: 'We met and swapped',
       cancel: 'Cancel',
       withdraw: 'Take the offer down',
+      locked:
+        '“We met” was pressed, so you can’t cancel alone. If that was a mistake, ask the other person to cancel. One day after the match, you can cancel too.',
       refresh: 'Check for news',
     },
   },

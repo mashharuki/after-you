@@ -72,7 +72,9 @@ const LineText = z
   .trim()
   .min(1)
   .max(40)
-  .regex(/^(?!.*([@¥￥$＄€]|[uU][sS][dD]|:\/\/|[0-9０-９]{5}|[0-9０-９万千百][ 　]*円)).*$/)
+  .regex(
+    /^(?!.*([@＠¥￥$＄€]|[uU][sS][dD]|:\/\/|[0-9０-９]{5}|[0-9０-９](?:[-‐-―−－ー.．・()（） 　]*[0-9０-９]){8}|[0-9０-９万千百][ 　]*円)).*$/,
+  )
   .meta({ description: 'どの列か。お金の話と連絡先は書けない' });
 
 const Thanks = z
@@ -114,6 +116,9 @@ const Match = z
     met: z
       .object({ me: z.boolean(), partner: z.boolean() })
       .meta({ description: '「会えた・入れ替わった」を押したか' }),
+    cancellable: z.boolean().meta({
+      description: '1人で取り消せるか。払う側は、どちらかが「会えた」を押すと、マッチから1日たつまで取り消せない',
+    }),
   })
   .meta({ id: 'Match' });
 
@@ -158,6 +163,10 @@ export const PostOfferBody = z
 
 export const AskOfferBody = z.object({ signs: Signs }).meta({ id: 'AskOfferBody' });
 
+export const CancelOfferBody = z
+  .object({ matchId: z.uuid().nullable().meta({ description: '画面に出ていたマッチ。まだ無ければ null' }) })
+  .meta({ id: 'CancelOfferBody' });
+
 export const ErrorCode = z.enum([
   'BAD_REQUEST',
   'SIGN_IN_REQUIRED',
@@ -169,6 +178,8 @@ export const ErrorCode = z.enum([
   'NOBODY_CAN_YIELD',
   'OFFER_GONE',
   'DEAL_IN_PROGRESS',
+  'DEAL_CHANGED',
+  'ALREADY_MET',
   'NOT_ENOUGH_USDC',
   'UNAVAILABLE',
 ]);

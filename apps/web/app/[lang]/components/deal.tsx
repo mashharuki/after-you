@@ -101,13 +101,16 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
             <Press tools={tools} label={words.met} act={() => run({ do: 'met', matchId: match.matchId })} main />
           )}
           {!offer.simulated && <Press tools={tools} label={words.refresh} act={() => run({ do: 'refresh' })} />}
-          <Press
-            tools={tools}
-            label={match ? words.cancel : words.withdraw}
-            act={() => run({ do: 'cancel', offerId: offer.offerId })}
-          />
+          {match?.cancellable !== false && (
+            <Press
+              tools={tools}
+              label={match ? words.cancel : words.withdraw}
+              act={() => run({ do: 'cancel', offerId: offer.offerId, matchId: match?.matchId ?? null })}
+            />
+          )}
         </div>
       )}
+      {match?.cancellable === false && <p>{words.locked}</p>}
     </>
   );
 }
