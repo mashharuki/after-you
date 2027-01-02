@@ -98,6 +98,25 @@ test('a crowded start waits and still begins with one press', async ({ app, scre
   expect(refused).toBe(2);
 });
 
+test('a long wait to start is explained at once', async ({ app, screen, browser }) => {
+  await app.open('/en');
+  await browser.route('**/auth/sign-up/email', async (route) => {
+    if (route.request.method !== 'POST') return route.continue();
+    await route.fulfill({
+      status: 429,
+      headers: {
+        'access-control-allow-origin': new URL(app.baseUrl).origin,
+        'access-control-allow-credentials': 'true',
+        'access-control-expose-headers': 'retry-after',
+        'retry-after': '50',
+      },
+      json: { code: 'over_request_rate_limit', message: 'Too many requests.' },
+    });
+  });
+  await press(screen, COFFEE);
+  await expect(screen.getByRole('button', 'Try again')).toBeVisible();
+});
+
 test('topping up is always refused', async ({ app, screen, browser }) => {
   await giveWay(app, screen);
   await press(screen, 'On to a busy day');

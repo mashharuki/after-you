@@ -1,4 +1,5 @@
 import type { Deal, Match, MessageKey } from '@after-you/api-client';
+import { tryChime } from '@/lib/chime';
 import { usdc } from '@/lib/story';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
@@ -82,13 +83,14 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
       {status === 'done' && <p>{words.swapNow}</p>}
       {match && <Meeting tools={tools} match={match} />}
       {match && role === 'hurrier' && <ShowCode tools={tools} match={match} simulated={offer.simulated} />}
-      {match && role === 'yielder' && <EnterCode tools={tools} match={match} />}
+      {match && role === 'yielder' && <EnterCode key={match.matchId} tools={tools} match={match} />}
       <Terms tools={tools} offer={offer} />
       {status === 'done' && <Wallet tools={tools} wallet={wallet} />}
       {status === 'done' && role === 'yielder' && offer.thanks > 0 && <Word tools={tools} deal={deal} />}
       {live && (
         <div className={base.actions}>
           {!offer.simulated && <Press tools={tools} label={words.refresh} act={() => run({ do: 'refresh' })} />}
+          {!offer.simulated && <Press tools={tools} label={words.trySound} act={tryChime} />}
           <Press
             tools={tools}
             label={match ? words.cancel : words.withdraw}
@@ -96,6 +98,7 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
           />
         </div>
       )}
+      {live && !offer.simulated && <p>{words.soundNote}</p>}
     </>
   );
 }

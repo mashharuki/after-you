@@ -8,6 +8,7 @@
     "**/openapi.json",
     "**/pnpm-lock.yaml",
     ".claude/skills/e2e/**",
-    "migrations/20270101000001_meeting_code.sql"
+    "migrations/20270101000001_meeting_code.sql",
+    "migrations/20270102000001_search_words.sql"
   ]
 }

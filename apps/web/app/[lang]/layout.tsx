@@ -47,10 +47,11 @@ export const viewport: Viewport = { themeColor: '#ffcf33' };
  */
 export default async function Layout({ children, params }: Props & { children: ReactNode }) {
   const { lang } = await params;
+  if (!isLang(lang)) notFound();
   return (
     <html lang={lang} className={zen.variable}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers lang={lang}>{children}</Providers>
       </body>
     </html>
   );

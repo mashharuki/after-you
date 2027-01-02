@@ -20,6 +20,11 @@ const config: NextConfig = {
         },
       ],
     },
+    // 配置用の部品は画面に max-age=3600 を付け、古い画面が1時間残る。開くたびに新しい版を確かめさせる
+    {
+      source: '/:lang(ja|en)/:path*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=3600' }],
+    },
     { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
   ],
 };

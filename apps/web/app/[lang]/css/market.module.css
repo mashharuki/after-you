@@ -13,6 +13,11 @@
 .notice button {
   margin-bottom: 14px;
 }
+/* トーストはページの外に出るので、書体を自分で指定する */
+.news {
+  font-family: var(--font-zen), "Hiragino Maru Gothic ProN", sans-serif;
+  font-weight: 700;
+}
 .view small {
   display: block;
   margin-bottom: 14px;

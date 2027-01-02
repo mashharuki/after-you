@@ -37,6 +37,8 @@ export type MarketEvent =
   | { type: 'started'; trade: Trade }
   | { type: 'finished'; changes: Changes; note?: Note }
   | { type: 'failed'; note: Note; retry: Trade | null }
+  /** 見ている画面はそのままで、約束だけが分かった */
+  | { type: 'learned'; deal: Deal | null }
   | { type: 'opened'; view: View };
 
 export const OPENING: Market = {
@@ -58,6 +60,8 @@ export function reduceMarket(market: Market, event: MarketEvent): Market {
       return { ...market, ...event.changes, status: { kind: 'ready', note: event.note } };
     case 'failed':
       return { ...market, status: { kind: 'failed', note: event.note, retry: event.retry } };
+    case 'learned':
+      return { ...market, deal: event.deal };
     case 'opened':
       return { ...market, view: event.view, status: { kind: 'ready' } };
   }
@@ -77,4 +81,12 @@ export function distanceTo({ spot }: Offer, here: Here): string {
   // 場所の座標は約100メートル単位なので、それより細かくは言わない
   if (km < 1) return `${Math.max(1, Math.round(km * 10)) * 100}m`;
   return `${km < 10 ? km.toFixed(1) : Math.round(km)}km`;
+}
+
+export type News = Deal['status'] | 'someoneElse';
+
+/** 約束に、知らせるほどのことが起きたか */
+export function newsOf(before: Deal | null, now: Deal | null | undefined): News | null {
+  if (!now || (now.status === before?.status && now.match?.matchId === before.match?.matchId)) return null;
+  return now.status === 'matched' && before?.status === 'matched' ? 'someoneElse' : now.status;
 }

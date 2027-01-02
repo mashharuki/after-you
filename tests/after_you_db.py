@@ -189,6 +189,15 @@ def test_offers_are_found_by_place_soonest_first():
     ok("時間切れには頼めない", match("seek2", b), "ERR OFFER_GONE")
     ok("時間切れのあとは、また出せる", (call("p2", DEAL)["status"], post("p2")[:3] != "ERR"), ("expired", True))
 
+def test_a_place_is_not_found_inside_another_name():
+    clear(); keys = ("kyoto", "tokyo_tower", "disneyland", "skytree", "osaka", "shin_osaka", "usj", "tokyo")
+    at = {post(f"at-{k}", spot=k): k for k in keys}
+    def places(q): return sorted(at[x["offerId"]] for x in real(found("seek4", q)))
+    for q in ("Kyoto", "kyo to", "きょうと"): ok(f"「{q}」で東京タワーは出ない", places(q), ["kyoto"])
+    for q, want in (("tokyo tower", ["tokyo_tower"]), ("TokyoTower", ["tokyo_tower"]), ("tower", ["tokyo_tower"]), ("タワー", ["tokyo_tower"]), ("tree", ["skytree"]),
+                    ("disney land", ["disneyland"]), ("studios japan", ["usj"]), ("スタジオ", ["usj"]), ("osaka station", ["osaka", "shin_osaka"]), ("大阪", ["osaka", "shin_osaka"]),
+                    ("tokyo", ["disneyland", "skytree", "tokyo", "tokyo_tower"]), ("", sorted(keys))): ok(f"「{q}」は今までどおり見つかる", places(q), want)
+
 def test_offers_are_narrowed_by_kind():
     clear(); ids_ = {k: post(f"k-{k}", kind=k) for k in ("platform", "counter", "facility")}
     ok("種類ごとに1件", {k: [x["offerId"] for x in real(found("seek3", "京都", k))] for k in ids_}, {k: [v] for k, v in ids_.items()})
