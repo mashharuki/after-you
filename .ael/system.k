@@ -94,6 +94,7 @@ impl.Bind(ref.component("ledger")) {
         impl.file("migrations/20261230000002_solo_demo.sql", purpose = "1人で試す模擬の列")
         impl.file("migrations/20261231000001_offers.sql", purpose = "待てる人の条件、マッチ、お礼の受け渡し")
         impl.file("migrations/20270101000001_meeting_code.sql", purpose = "会えたことを番号で確かめる")
+        impl.file("migrations/20270102000001_search_words.sql", purpose = "場所の名前を語の切れ目で探す")
     ]
 }
 
@@ -378,7 +379,8 @@ ael.Operation(ref.component("ledger"), "find_offers") {
 }
 impl.Bind(ref.component("ledger").operation("find_offers")) {
     code = [
-        impl.file("migrations/20261231000001_offers.sql", purpose = "public.find_offers / private.price / private.welcome")
+        impl.file("migrations/20270102000001_search_words.sql", purpose = "public.find_offers / private.names_place")
+        impl.file("migrations/20261231000001_offers.sql", purpose = "private.price / private.welcome")
     ]
 }
 

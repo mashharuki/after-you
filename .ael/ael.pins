@@ -28,6 +28,11 @@
     },
     "requirement.find_offers_by_place": {
       "verifier_symbols": {
+        "tests::after_you_db::test_a_place_is_not_found_inside_another_name": {
+          "file": "tests/after_you_db.py",
+          "signature_hash": "57f6816455720b8381e70102a33380cc891c436a1b88ad89e9bab2de915b777f",
+          "body_hash": "a58e8032bac9ab5e797a1873fb0eee19a727b7d33c877997a31089b1e1a3e78c"
+        },
         "tests::after_you_db::test_offers_are_found_by_place_soonest_first": {
           "file": "tests/after_you_db.py",
           "signature_hash": "8f0185f82d7971ce58e6b50bdc277537f5c9bb53a02d23863e2bb182adc2414b",

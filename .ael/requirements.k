@@ -329,6 +329,7 @@ impl.Bind(ref.requirement("find_offers_by_place")) {
         impl.symbol("a_station_name_finds_open_offers_soonest_first")
         impl.symbol("a_quick_search_is_not_replaced_by_the_opening_list")
         impl.symbol("test_offers_are_found_by_place_soonest_first")
+        impl.symbol("test_a_place_is_not_found_inside_another_name")
     ]
 }
 
