@@ -136,8 +136,8 @@ ael.Requirement("match_shows_where_to_meet") {
 
 ael.Requirement("news_comes_by_itself") {
     title = "News comes by itself"
-    statement = "While a person looks at the waiting screen, a match, a confirmed swap or a cancellation shows up within seconds with a sound and no press. The checks stop when the screen is hidden, the server says the time ran out or the swap ends, and at most an hour after a match. The person can try the sound while waiting. The news also pops up on top of the screen for a few seconds."
-    description = "待つ画面を見ている間は、マッチ、成立、取り消しが、押さなくても数秒で音と一緒に出る。画面を隠したとき、サーバーが期限切れと答えたとき、約束が終わったときは、問い合わせを止める。マッチのあとは、長くても1時間で止める。音は、待ちながら試せる。お知らせは、画面の上にも数秒出る"
+    statement = "While a person looks at the waiting screen, a match, a confirmed swap or a cancellation shows up within seconds with a sound and no press. The checks stop when the screen is hidden, the server says the time ran out or the swap ends, and at most an hour after a match. The person can try the sound while waiting. The news also pops up on top of the screen for a few seconds, and a match and a confirmed swap do so for both people, whoever pressed."
+    description = "待つ画面を見ている間は、マッチ、成立、取り消しが、押さなくても数秒で音と一緒に出る。画面を隠したとき、サーバーが期限切れと答えたとき、約束が終わったときは、問い合わせを止める。マッチのあとは、長くても1時間で止める。音は、待ちながら試せる。お知らせは、画面の上にも数秒出る。マッチと成立は、押した側にも出る"
     rationale = "依頼 2027-01-01 マッチしたことが気づきにくい"
 }
 
@@ -364,6 +364,8 @@ impl.Bind(ref.requirement("news_comes_by_itself")) {
         impl.symbol("a_reopened_waiting_screen_makes_a_sound_after_any_press")
         impl.symbol("a_person_who_waits_can_try_the_sound_first")
         impl.symbol("news_pops_up_on_top_of_the_screen_and_leaves_by_itself")
+        impl.symbol("the_person_who_asks_sees_both_the_match_and_the_swap_pop_up")
+        impl.symbol("the_person_who_posts_sees_both_the_match_and_the_swap_pop_up")
         impl.symbol("a_quick_search_still_shows_the_swap_in_progress")
         impl.symbol("a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left")
         impl.symbol("the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered")

@@ -210,7 +210,7 @@ export const en: Copy = {
               : `You received ${usdc(thanks)} as thanks.`,
       },
       news: {
-        matched: 'Someone is coming! Go to the meeting point.',
+        matched: 'It’s a match! Go to the meeting point.',
         someoneElse: 'You have a new match. Check what they wear.',
         waiting: 'The match is off. Waiting for the next person.',
         expired: 'Time is up, and nobody chose your offer.',

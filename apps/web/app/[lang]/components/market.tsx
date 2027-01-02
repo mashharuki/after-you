@@ -6,7 +6,16 @@ import { chime, readyToChime } from '@/lib/chime';
 import { COPIES } from '@/lib/copy';
 import { isNewcomer } from '@/lib/guest';
 import type { Lang } from '@/lib/lang';
-import { isLive, type MarketEvent, newsOf, OPENING, reduceMarket, type Trade, type View } from '@/lib/market';
+import {
+  isLive,
+  type MarketEvent,
+  type News,
+  newsOf,
+  OPENING,
+  reduceMarket,
+  type Trade,
+  type View,
+} from '@/lib/market';
 import { readyForOffline } from '@/lib/offline';
 import { trade } from '@/lib/trade';
 import base from '../css/demo.module.css';
@@ -31,6 +40,12 @@ export function Market({ lang }: { lang: Lang }) {
   const busy = status.kind === 'busy';
   const top = useRef<HTMLDivElement>(null);
   const toast = useToast();
+  const popUp = (news: News) =>
+    toast({
+      body: <b className={css.news}>{copy.market.deal.news[news]}</b>,
+      uniqueID: 'news', // 続けて届いたら、新しい知らせに置き換える
+      autoHideDuration: 8_000,
+    });
 
   /** 人が押すたびに進む。黙って見に行った返事が、あとから押した結果を上書きしないようにする */
   const turn = useRef(0);
@@ -61,6 +76,9 @@ export function Market({ lang }: { lang: Lang }) {
     // 離れたあとでも、失敗は知らせる。次の返事を待っている間は、そちらを優先する
     if (event.type === 'failed' && pressed.current === asked) dispatch(event);
     else settle(event, asked, sent);
+    // マッチと成立は、自分で押して決まった側にも出す。自分でした取り消しは、知らせるまでもない
+    const news = event.type === 'finished' && !event.note && newsOf(deal, event.changes.deal);
+    if (news === 'matched' || news === 'someoneElse' || news === 'done') popUp(news);
   };
 
   const open = (next: View) => {
@@ -150,11 +168,7 @@ export function Market({ lang }: { lang: Lang }) {
     const news = newsOf(deal, now);
     if (!news) return;
     chime();
-    toast({
-      body: <b className={css.news}>{copy.market.deal.news[news]}</b>,
-      uniqueID: 'news', // 続けて届いたら、新しい知らせに置き換える
-      autoHideDuration: 8_000,
-    });
+    popUp(news);
   });
   // 無料枠を使い切らないよう、問い合わせるのは相手を待つ画面を見ている間だけ。
   // 期限が過ぎたかどうかは、端末の時計ではなくサーバーの返事で決める。マッチのあとは、期限が過ぎても会うまで続ける

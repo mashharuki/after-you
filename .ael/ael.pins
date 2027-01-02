@@ -145,11 +145,19 @@
         },
         "tests::screen::market.e2e::news_pops_up_on_top_of_the_screen_and_leaves_by_itself": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "86d265cd46349d4366e54a7ec65b0d317eec9c9e86a12cdc16f399da79124c13"
+          "body_hash": "be88081668584b3890e8da6b03efd8a8a43a2c8823b72b2fcb1e9dd7ae2776c8"
         },
         "tests::screen::market.e2e::the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "08ed3a4abe608878b14aa668dfae464387f77efcfcaa68106f796e66b2fd40c8"
+        },
+        "tests::screen::market.e2e::the_person_who_asks_sees_both_the_match_and_the_swap_pop_up": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "b1fcd503aaabcb2c47fc71dc3d6f27179982c58055034b946fb67b11a2959ff9"
+        },
+        "tests::screen::market.e2e::the_person_who_posts_sees_both_the_match_and_the_swap_pop_up": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "e0274ee8f4e78d70ea8a0fa598acc3b945fc2326d6d9bcfce256ff66f8736639"
         },
         "tests::screen::market.e2e::the_screen_checks_only_while_someone_is_looking_and_time_is_left": {
           "file": "tests/screen/market.e2e.ts",

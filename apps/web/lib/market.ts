@@ -83,8 +83,10 @@ export function distanceTo({ spot }: Offer, here: Here): string {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)}km`;
 }
 
-/** 待っている間に、知らせるほどのことが起きたか */
-export function newsOf(before: Deal | null, now: Deal | null | undefined) {
+export type News = Deal['status'] | 'someoneElse';
+
+/** 約束に、知らせるほどのことが起きたか */
+export function newsOf(before: Deal | null, now: Deal | null | undefined): News | null {
   if (!now || (now.status === before?.status && now.match?.matchId === before.match?.matchId)) return null;
   return now.status === 'matched' && before?.status === 'matched' ? 'someoneElse' : now.status;
 }

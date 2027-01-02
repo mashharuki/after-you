@@ -244,7 +244,7 @@ test('a new person in the same match is announced', async ({ app, screen, browse
 test('news pops up on top of the screen and leaves by itself', async ({ app, screen }) => {
   const quick = { timeout: 12_000 };
   const news = screen.getByRole('region', 'News');
-  const found = news.getByText('Someone is coming! Go to the meeting point.');
+  const found = news.getByText('It’s a match! Go to the meeting point.');
   const off = news.getByText('The match is off. Waiting for the next person.');
   await postOffer(app, screen, 'Sendai Station', () => press(screen, '0.50'));
   await expect(found).toBeHidden();
@@ -258,6 +258,31 @@ test('news pops up on top of the screen and leaves by itself', async ({ app, scr
   await expect(off).toBeHidden();
   await heading(screen, 'Your offer is up.');
   await press(screen, 'Take the offer down');
+});
+
+/** 出した側にも、申し込んだ側にも、同じ2つの知らせが出る */
+const popsUp = (screen: Screen, text: string) =>
+  expect(screen.getByRole('region', 'News').getByText(text)).toBeVisible({ timeout: 12_000 });
+const MATCHED = 'It’s a match! Go to the meeting point.';
+const DONE = 'The number is right. You have a swap!';
+
+test('the person who asks sees both the match and the swap pop up', async ({ app, screen, browser }) => {
+  const other = await someoneElse(app);
+  await other.offer({ spot: 'usj' });
+  await search(app, screen, 'Universal Studios');
+  await cards(browser).tap();
+  await askOnTerms(screen);
+  await popsUp(screen, MATCHED);
+  await other.enter(await shownCode(screen, browser));
+  await popsUp(screen, DONE);
+});
+
+test('the person who posts sees both the match and the swap pop up', async ({ app, screen }) => {
+  await postOffer(app, screen, 'Sendai Station', () => press(screen, '0.50'));
+  const { match } = (await (await someoneElse(app)).takeAt('Sendai')) as Deal;
+  await popsUp(screen, MATCHED);
+  await enterCode(screen, match?.code ?? '');
+  await popsUp(screen, DONE);
 });
 
 test('a reopened waiting screen makes a sound after any press', async ({ app, screen, browser }) => {
