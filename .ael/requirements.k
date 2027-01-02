@@ -70,8 +70,8 @@ ael.Requirement("two_languages") {
 
 ael.Requirement("installable") {
     title = "Installable app"
-    statement = "A phone can install the app, and the installed app opens without a connection and recovers when it returns."
-    description = "ホーム画面に追加でき、電波がなくても開き、つながれば続けられる"
+    statement = "A phone can install the app, and the installed app opens without a connection and recovers when it returns. Opening a page while connected asks for the latest version."
+    description = "ホーム画面に追加でき、電波がなくても開き、つながれば続けられる。つながっているときは、開くたびに新しい版を確かめる"
     rationale = "依頼 2026-12-30"
 }
 
@@ -281,6 +281,7 @@ impl.Bind(ref.requirement("two_languages")) {
 impl.Bind(ref.requirement("installable")) {
     verified_by = [
         impl.symbol("reopening_an_installed_page_asks_for_it_as_a_page")
+        impl.symbol("opening_a_page_again_asks_for_the_latest_version")
         impl.symbol("the_page_opens_offline_and_recovers")
         impl.symbol("opening_offline_keeps_the_chosen_language")
         impl.symbol("each_language_has_a_manifest_whose_icons_exist")

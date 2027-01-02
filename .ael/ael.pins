@@ -82,6 +82,10 @@
           "file": "tests/screen/install.e2e.ts",
           "body_hash": "c8be4803ee651858799a45564f18e66e210e38068747e07b3870c4de82df6152"
         },
+        "tests::screen::install.e2e::opening_a_page_again_asks_for_the_latest_version": {
+          "file": "tests/screen/install.e2e.ts",
+          "body_hash": "946868ded982386540ab64b5b009c3d484a6dd3a1288316f84a1c51d57fae0d4"
+        },
         "tests::screen::install.e2e::opening_offline_keeps_the_chosen_language": {
           "file": "tests/screen/install.e2e.ts",
           "body_hash": "140638f68ac7bb896567bfb689f3d2ffd72d5928b6f3a7660a9b61f516465cd4"

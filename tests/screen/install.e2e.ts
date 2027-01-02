@@ -43,6 +43,14 @@ test('reopening an installed page asks for it as a page', async ({ app, browser,
   }
 });
 
+// 配置用の部品は、画面に max-age=3600 を付ける。そのままだと、新しい版を出しても1時間は古い画面が開く
+test('opening a page again asks for the latest version', async ({ app }) => {
+  for (const path of ['/ja', '/en', '/ja/offers', '/en/offers']) {
+    const { headers } = await fetch(new URL(path, app.baseUrl));
+    expect(headers.get('cache-control')).toMatch(/\bmax-age=0\b/);
+  }
+});
+
 test('opening offline keeps the chosen language', async ({ app, browser, screen }) => {
   const stored = (path: string) =>
     expect.poll(() => browser.evaluate(async (page) => Boolean(await caches.match(page)), path)).toBe(true);
