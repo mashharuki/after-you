@@ -241,6 +241,25 @@ test('a new person in the same match is announced', async ({ app, screen, browse
   expect(await browser.evaluate(() => scrollY)).toBe(0);
 });
 
+test('news pops up on top of the screen and leaves by itself', async ({ app, screen }) => {
+  const quick = { timeout: 12_000 };
+  const news = screen.getByRole('region', 'News');
+  const found = news.getByText('Someone is coming! Go to the meeting point.');
+  const off = news.getByText('The match is off. Waiting for the next person.');
+  await postOffer(app, screen, 'Sendai Station', () => press(screen, '0.50'));
+  await expect(found).toBeHidden();
+  const other = await someoneElse(app);
+  await other.takeAt('Sendai');
+  await expect(found).toBeVisible(quick);
+  await expect(found).toBeHidden(quick);
+  await other.cancel();
+  await expect(off).toBeVisible(quick);
+  await press(screen, 'Close this news');
+  await expect(off).toBeHidden();
+  await heading(screen, 'Your offer is up.');
+  await press(screen, 'Take the offer down');
+});
+
 test('a reopened waiting screen makes a sound after any press', async ({ app, screen, browser }) => {
   await postOffer(app, screen, 'Shin-Osaka Station', () => press(screen, '0.50'));
   await browser.reload();

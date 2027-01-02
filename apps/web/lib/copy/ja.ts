@@ -120,6 +120,7 @@ export const ja = {
     withMessage: (who: When) => `${self(who)}が、いつかの自分に残した伝言です`,
     silent: (who: When) => `${self(who)}が、いつかの自分に残した USDC です`,
   },
+  toast: { '@astryx.toast.dismiss': 'お知らせを閉じる', '@astryx.toast.viewport': 'お知らせ' },
   market: {
     open: '駅や施設で、待てる人を探す',
     pageTitle: '待てる人を探す | お先にどうぞ',
@@ -215,6 +216,14 @@ export const ja = {
             : role === 'hurrier'
               ? `お礼の ${usdc(thanks)} を渡しました。`
               : `お礼の ${usdc(thanks)} を受け取りました。`,
+      },
+      news: {
+        matched: '相手が見つかりました！ 会う場所へ行ってください。',
+        someoneElse: '別の相手に替わりました。服装を確かめてください。',
+        waiting: 'マッチが取り消されました。次の人を待っています。',
+        expired: '選ぶ人がいないまま、期限が過ぎました。',
+        cancelled: '約束が取り消されました。',
+        done: '番号が合いました。成立です！',
       },
       word: { ask: 'いつか急ぐ日の自分に、一言を残せます。', kept: 'と、いつかの自分に残しました。' },
       meet: '会う場所',

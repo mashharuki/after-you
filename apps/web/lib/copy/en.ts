@@ -98,6 +98,7 @@ export const en: Copy = {
     withMessage: (who) => `${capital(self(who))}: the message you left for a later you`,
     silent: (who) => `${capital(self(who))}: USDC you left for a later you`,
   },
+  toast: { '@astryx.toast.dismiss': 'Close this news', '@astryx.toast.viewport': 'News' },
   market: {
     open: 'Find someone who can wait, by station or place',
     pageTitle: 'Find someone who can wait | After You',
@@ -207,6 +208,14 @@ export const en: Copy = {
             : role === 'hurrier'
               ? `You gave ${usdc(thanks)} as thanks.`
               : `You received ${usdc(thanks)} as thanks.`,
+      },
+      news: {
+        matched: 'Someone is coming! Go to the meeting point.',
+        someoneElse: 'You have a new match. Check what they wear.',
+        waiting: 'The match is off. Waiting for the next person.',
+        expired: 'Time is up, and nobody chose your offer.',
+        cancelled: 'Your swap was called off.',
+        done: 'The number is right. You have a swap!',
       },
       word: { ask: 'Leave a word for yourself on a busy day.', kept: 'That is waiting for a later you.' },
       meet: 'Meeting point',

@@ -1,11 +1,12 @@
 'use client';
 
+import { useToast } from '@astryxdesign/core/Toast';
 import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
 import { chime, readyToChime } from '@/lib/chime';
 import { COPIES } from '@/lib/copy';
 import { isNewcomer } from '@/lib/guest';
 import type { Lang } from '@/lib/lang';
-import { isLive, type MarketEvent, OPENING, reduceMarket, type Trade, type View } from '@/lib/market';
+import { isLive, type MarketEvent, newsOf, OPENING, reduceMarket, type Trade, type View } from '@/lib/market';
 import { readyForOffline } from '@/lib/offline';
 import { trade } from '@/lib/trade';
 import base from '../css/demo.module.css';
@@ -29,6 +30,7 @@ export function Market({ lang }: { lang: Lang }) {
   const { view, status, search, deal } = market;
   const busy = status.kind === 'busy';
   const top = useRef<HTMLDivElement>(null);
+  const toast = useToast();
 
   /** 人が押すたびに進む。黙って見に行った返事が、あとから押した結果を上書きしないようにする */
   const turn = useRef(0);
@@ -145,7 +147,14 @@ export function Market({ lang }: { lang: Lang }) {
     const now = event.changes.deal;
     if (JSON.stringify(now) === JSON.stringify(deal)) return;
     settle(event, asked, sent);
-    if (now?.status !== deal?.status || now?.match?.matchId !== deal?.match?.matchId) chime();
+    const news = newsOf(deal, now);
+    if (!news) return;
+    chime();
+    toast({
+      body: <b className={css.news}>{copy.market.deal.news[news]}</b>,
+      uniqueID: 'news', // 続けて届いたら、新しい知らせに置き換える
+      autoHideDuration: 8_000,
+    });
   });
   // 無料枠を使い切らないよう、問い合わせるのは相手を待つ画面を見ている間だけ。
   // 期限が過ぎたかどうかは、端末の時計ではなくサーバーの返事で決める。マッチのあとは、期限が過ぎても会うまで続ける

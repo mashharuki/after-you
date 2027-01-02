@@ -143,6 +143,10 @@
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "ed1c83137a4ec64e905bac7793bec83e644c70f9768c126787c1ca627162b198"
         },
+        "tests::screen::market.e2e::news_pops_up_on_top_of_the_screen_and_leaves_by_itself": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "86d265cd46349d4366e54a7ec65b0d317eec9c9e86a12cdc16f399da79124c13"
+        },
         "tests::screen::market.e2e::the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "08ed3a4abe608878b14aa668dfae464387f77efcfcaa68106f796e66b2fd40c8"
