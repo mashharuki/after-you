@@ -1,10 +1,22 @@
 import type { FoundOffer, OfferKind } from '@after-you/api-client';
-import { useState } from 'react';
-import { distanceTo, type Here, isLive, type Market } from '@/lib/market';
+import dynamic from 'next/dynamic';
+import { useMemo, useState } from 'react';
+import { distanceTo, type Here, isLive, kilometersTo, type Market } from '@/lib/market';
+import { placesOf } from '@/lib/places';
 import { usdc } from '@/lib/story';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
 import { clock, Press, type Tools } from './press';
+
+// 地図の部品は大きいので、条件が見つかってから読む。届かなければ、地図なしでカードだけを見せる
+const OfferMap = dynamic(
+  () =>
+    import('./offer-map').then(
+      (loaded) => loaded.OfferMap,
+      () => () => null,
+    ),
+  { ssr: false },
+);
 
 type Props = { tools: Tools; market: Market; open: (offer: FoundOffer) => void; resume: () => void };
 
@@ -14,6 +26,13 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
   const { offers, search, deal } = market;
   const [query, setQuery] = useState(search.query);
   const [here, setHere] = useState<Here | 'unknown' | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const at = here === 'unknown' ? null : here;
+  const places = useMemo(() => placesOf(offers ?? []), [offers]);
+  const chosen = places.filter(({ spot }) => picked.includes(spot.en)).map(({ spot }) => spot);
+  const listed = (offers ?? []).filter(({ spot }) => !chosen.length || picked.includes(spot.en));
+  if (at) listed.sort((a, b) => kilometersTo(a, at) - kilometersTo(b, at));
+  const counted = words.count(listed.length, at !== null);
 
   const locate = () =>
     navigator.geolocation.getCurrentPosition(
@@ -45,6 +64,7 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
         className={css.search}
         onSubmit={(event) => {
           event.preventDefault();
+          setPicked([]);
           run({ ...search, do: 'search', query });
         }}
       >
@@ -74,11 +94,32 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
           {words.free}
         </button>
       </fieldset>
-      <p aria-live="polite">{offers === null ? words.hint : offers.length ? words.count(offers.length) : words.none}</p>
-      {offers !== null && offers.length > 0 && (
+      {process.env.MAP_STYLE_URL && places.length > 0 && (
+        <OfferMap
+          copy={copy}
+          lang={lang}
+          styleUrl={process.env.MAP_STYLE_URL}
+          places={places}
+          here={at}
+          chosen={picked}
+          choose={setPicked}
+        />
+      )}
+      <p aria-live="polite">
+        {offers === null && words.hint}
+        {offers?.length === 0 && words.none}
+        {listed.length > 0 &&
+          (chosen.length ? words.only(chosen.map((spot) => spot[lang]).join(copy.market.map.and), counted) : counted)}
+      </p>
+      {chosen.length > 0 && (
+        <button type="button" className={base.link} onClick={() => setPicked([])}>
+          {words.allPlaces}
+        </button>
+      )}
+      {listed.length > 0 && (
         <>
           <ul className={css.cards}>
-            {offers.map((offer) => (
+            {listed.map((offer) => (
               <li key={offer.offerId}>
                 <button type="button" onClick={() => busy || open(offer)}>
                   <span className={css.place}>
@@ -92,13 +133,13 @@ export function OfferSearch({ tools, market, open, resume }: Props) {
                   <span className={css.facts}>
                     <span>{offer.thanks > 0 ? words.thanks(usdc(offer.thanks)) : words.noThanks}</span>
                     <span>{until(clock(offer.until, lang))}</span>
-                    {here && here !== 'unknown' && <span>{words.away(distanceTo(offer, here))}</span>}
+                    {at && <span>{words.away(distanceTo(offer, at))}</span>}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          {(!here || here === 'unknown') && (
+          {!at && (
             <div>
               <button type="button" className={base.link} onClick={locate}>
                 {words.near}

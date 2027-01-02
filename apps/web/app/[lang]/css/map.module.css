@@ -1,0 +1,88 @@
+.map {
+  height: 300px;
+  margin: 12px 0 8px;
+  border: 2px solid #201a33;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f3efe4;
+}
+/* 横に並べて下に置き、ピンの立つ高さを空ける */
+.map :global(.maplibregl-ctrl-group) {
+  display: flex;
+}
+/* 元の29pxは、指では押しにくい */
+.map :global(.maplibregl-ctrl-group button) {
+  width: 44px;
+  height: 44px;
+}
+.map :global(.maplibregl-ctrl-group button + button) {
+  border-top: 0;
+  border-left: 1px solid #ddd;
+}
+.pin {
+  position: relative;
+  min-width: 64px;
+  max-width: 100px;
+  min-height: 44px;
+  margin-bottom: 7px;
+  padding: 3px 8px;
+  border: 2px solid #201a33;
+  border-radius: 14px;
+  background: #fff;
+  color: #201a33;
+  font-family: var(--font-zen), "Hiragino Maru Gothic ProN", sans-serif;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.pin::after {
+  position: absolute;
+  bottom: -8px;
+  left: calc(50% - 6px);
+  border: 6px solid transparent;
+  border-top: 8px solid #201a33;
+  border-bottom: 0;
+  content: "";
+}
+.pin :is(b, span, i) {
+  display: block;
+}
+.pin b {
+  color: #b8200f;
+  font-size: 16px;
+  font-weight: 900;
+}
+.pin i {
+  color: #1f4fd8;
+  font-style: normal;
+  font-weight: 700;
+}
+.pretend {
+  border: 2px dashed #1f4fd8;
+}
+.pretend::after {
+  border-top-color: #1f4fd8;
+}
+.pin[aria-pressed="true"] {
+  background: #201a33;
+  color: #fff;
+}
+.pin[aria-pressed="true"] :is(b, i) {
+  color: #fff;
+}
+.pin .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.here {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  outline: 2px solid #1f4fd8;
+  background: #1f4fd8;
+}

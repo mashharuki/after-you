@@ -1,5 +1,13 @@
 {
   "entities": {
+    "requirement.cards_without_the_map": {
+      "verifier_symbols": {
+        "tests::screen::map.e2e::the_cards_still_work_when_the_map_does_not_load": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "c3f9890a488b911221da1aaa55b2d066f8bc2b6230a9cd0173d5c630d55d4dfe"
+        }
+      }
+    },
     "requirement.change_of_mind": {
       "verifier_symbols": {
         "tests::after_you_db::test_changing_your_mind_returns_the_usdc": {
@@ -10,6 +18,38 @@
         "tests::screen::story.e2e::waiting_after_all_returns_the_usdc": {
           "file": "tests/screen/story.e2e.ts",
           "body_hash": "3ad1b3d655f8d85babb48ae7608bfd79cc3af5acbaa392707f0191dc0e421ab3"
+        }
+      }
+    },
+    "requirement.choose_on_a_map": {
+      "verifier_symbols": {
+        "tests::screen::map.e2e::a_pin_narrows_the_cards_to_its_place": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "4708b4e29de101998306547ec0e3cf2cb827c1a0b9827dd261a60e1891898ad4"
+        },
+        "tests::screen::map.e2e::pins_never_pass_simulated_people_off_as_real": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "bcbb053d988d14e02f5a321cdf03ab69966e8eb65704b87c9fcc82b610408ae5"
+        },
+        "tests::screen::map.e2e::places_too_close_to_press_apart_share_one_pin": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "19bbc54c396b735e83bcf06636e00127d77ad3dbc72cfdba502fae53b9a44e39"
+        },
+        "tests::screen::map.e2e::the_map_fits_a_phone_in_both_languages": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "75565407966db4ee6d0f9a9c1618586fa283a4edb8360304b618e562b1ed5d0b"
+        },
+        "tests::screen::map.e2e::the_map_opens_on_tokyo_and_can_show_every_place": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "9f6d0114c4bb7699582c129e925d87708035131761e06816390aca3c161c9901"
+        },
+        "tests::screen::map.e2e::the_map_speaks_the_language_of_the_screen": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "4ef0103e8a69dc17a33732d220d46ae602d5690e2e11a7ebb09fbff243714737"
+        },
+        "tests::screen::map.e2e::the_zoom_buttons_never_cover_a_pin": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "aa2752de35abf850caadb41e32f339507b3d6f44b5f698222a75e3aac3a32ae6"
         }
       }
     },
@@ -97,6 +137,14 @@
         "tests::screen::install.e2e::the_page_opens_offline_and_recovers": {
           "file": "tests/screen/install.e2e.ts",
           "body_hash": "723d725b6247e9916f0a5bc990705ba9ea32680c8caaaea50bbdd912daa2c809"
+        }
+      }
+    },
+    "requirement.location_stays_on_the_phone": {
+      "verifier_symbols": {
+        "tests::screen::map.e2e::the_nearest_offers_come_first_and_the_location_stays_on_the_phone": {
+          "file": "tests/screen/map.e2e.ts",
+          "body_hash": "37fc5f3f5d9b5b9d8193983f1f1e336780304db721c831b8b547d896ce47a13e"
         }
       }
     },
@@ -237,7 +285,7 @@
         },
         "tests::screen::market.e2e::the_market_fits_a_phone_in_both_languages": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "e1026552213206571629a474a520bcba6a71274adbe86c5781de278aff26543c"
+          "body_hash": "5276fa9de1e16018cddc92c11c33162d94182eb6f2c1ae5e009a1d44bf5a9cdb"
         }
       }
     },
@@ -383,7 +431,7 @@
         },
         "tests::screen::market.e2e::the_market_fits_a_phone_in_both_languages": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "e1026552213206571629a474a520bcba6a71274adbe86c5781de278aff26543c"
+          "body_hash": "5276fa9de1e16018cddc92c11c33162d94182eb6f2c1ae5e009a1d44bf5a9cdb"
         }
       }
     },
@@ -667,6 +715,18 @@
         "apps::web::app::[lang]::components::header::Header": {
           "file": "apps/web/app/[lang]/components/header.tsx",
           "signature_hash": "dec9e68c2ecf6418f0d0f6edae0160d43d3c3f3cd0f97c8188c5de1a6956ff91"
+        }
+      }
+    },
+    "operation.screen::draw_offer_map": {
+      "signatures": {
+        "apps::web::app::[lang]::components::offer-map::OfferMap": {
+          "file": "apps/web/app/[lang]/components/offer-map.tsx",
+          "signature_hash": "fb325d252f8ebdb6d0d394ba9c49708e4712978bd0b8f78443699b5e12eb3e34"
+        },
+        "apps::web::lib::places::pinsFor": {
+          "file": "apps/web/lib/places.ts",
+          "signature_hash": "4bc1f624338cde97b7d5fe4b64158a892d3ae7007acda9248b938388988c7306"
         }
       }
     },

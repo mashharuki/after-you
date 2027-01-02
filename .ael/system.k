@@ -492,6 +492,25 @@ impl.Bind(ref.component("screen").operation("search_offers")) {
     ]
 }
 
+ael.Operation(ref.component("screen"), "draw_offer_map") {
+    title = "Draw the offer map"
+    statement = "Places a pin for each place with open offers, merges pins too close to press apart, and draws nothing when the map cannot load."
+    description = "条件のある場所にピンを立てる。押し分けられないピンはまとめ、地図が読めなければ何も出さない"
+    satisfies = [
+        ref.requirement("choose_on_a_map")
+        ref.requirement("location_stays_on_the_phone")
+        ref.requirement("cards_without_the_map")
+        ref.requirement("honest_story")
+        ref.requirement("phone_layout")
+    ]
+}
+impl.Bind(ref.component("screen").operation("draw_offer_map")) {
+    code = [
+        impl.symbol("OfferMap", file = "apps/web/app/[lang]/components/offer-map.tsx")
+        impl.symbol("pinsFor", file = "apps/web/lib/places.ts")
+    ]
+}
+
 ael.Operation(ref.component("screen"), "show_offer") {
     title = "Show one offer"
     statement = "Draws who changes places, the terms and which past day pays, or the ways out when USDC is short."

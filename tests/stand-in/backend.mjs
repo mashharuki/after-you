@@ -61,6 +61,48 @@ const rest = spawn(
 rest.on('exit', (code) => process.exit(code ?? 0));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => rest.kill('SIGTERM'));
 
+// 地図の代役。海の色の上に、東京湾の北側だけを大まかに描く。外の地図には問い合わせない
+const LAND = [
+  [139.3, 35.95],
+  [140.3, 35.95],
+  [140.1, 35.66],
+  [139.88, 35.64],
+  [139.79, 35.65],
+  [139.76, 35.58],
+  [139.7, 35.45],
+  [139.3, 35.4],
+];
+const MAP_STYLE = {
+  version: 8,
+  glyphs: `http://127.0.0.1:${PORT}/map/glyphs/{fontstack}/{range}.pbf`,
+  sources: {
+    land: {
+      type: 'geojson',
+      attribution: 'Stand-in map',
+      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...LAND, LAND[0]]] } },
+    },
+    names: {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        properties: { name: '東京', 'name:en': 'Tokyo', 'name:ja': '東京' },
+        geometry: { type: 'Point', coordinates: [139.745, 35.7] },
+      },
+    },
+  },
+  layers: [
+    { id: 'sea', type: 'background', paint: { 'background-color': '#b9dcec' } },
+    { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#f3efe4' } },
+    // Amazon の地図と同じ書き方。そのままでは、どの言語の画面でも英語名が出る
+    {
+      id: 'names',
+      type: 'symbol',
+      source: 'names',
+      layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Stand-in'] },
+    },
+  ],
+};
+
 const users = new Map();
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const tokenFor = (sub) => {
@@ -102,6 +144,7 @@ const server = createServer(async (req, res) => {
     return send(200, user ? { user, session: { id: user.id, userId: user.id } } : null);
   if (pathname === '/auth/token')
     return user ? send(200, { token: tokenFor(user.id) }) : send(401, { code: 'UNAUTHORIZED' });
+  if (pathname === '/map/style.json') return send(200, MAP_STYLE);
   if (pathname.startsWith('/rest/rpc/')) {
     const { authorization = '' } = req.headers;
     const answer = await fetch(`http://localhost:${REST_PORT}/rpc/${pathname.slice('/rest/rpc/'.length)}`, {
