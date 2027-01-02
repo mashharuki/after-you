@@ -72,12 +72,16 @@ export const isLive = (deal: Deal | null) => deal?.status === 'waiting' || deal?
 export type Here = { lat: number; lng: number };
 
 /** 現在地から場所までの直線距離。現在地を送らずに済むよう、端末の中で計算する */
-export function distanceTo({ spot }: Offer, here: Here): string {
+export function kilometersTo({ spot }: Offer, here: Here): number {
   const rad = (degrees: number) => (degrees * Math.PI) / 180;
   const half =
     Math.sin(rad(spot.lat - here.lat) / 2) ** 2 +
     Math.cos(rad(here.lat)) * Math.cos(rad(spot.lat)) * Math.sin(rad(spot.lng - here.lng) / 2) ** 2;
-  const km = 12_742 * Math.asin(Math.sqrt(half));
+  return 12_742 * Math.asin(Math.sqrt(half));
+}
+
+export function distanceTo(offer: Offer, here: Here): string {
+  const km = kilometersTo(offer, here);
   // 場所の座標は約100メートル単位なので、それより細かくは言わない
   if (km < 1) return `${Math.max(1, Math.round(km * 10)) * 100}m`;
   return `${km < 10 ? km.toFixed(1) : Math.round(km)}km`;

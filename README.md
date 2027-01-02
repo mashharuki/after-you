@@ -18,7 +18,7 @@ Two real people can swap from their own phones at [`/en/offers`](https://after-y
 
 Each wallet starts with 1.00 trial USDC, given once and spent last.
 
-Opened alone, the search also shows six offers marked "Simulated" that only that visitor sees and that use a separate wallet. The places are a fixed list of 24 stations and venues in `migrations/20261231000001_offers.sql`. The distance to a place is worked out on the phone, and the location is never sent.
+Opened alone, the search also shows six offers marked "Simulated" that only that visitor sees and that use a separate wallet. The places are a fixed list of 24 stations and venues in `migrations/20261231000001_offers.sql`. After a search, a map shows a pin for each place with open offers and how much sooner it gets you in. Pressing a pin narrows the cards to that place. The map uses [MapLibre GL JS](https://maplibre.org/) with Amazon Location Service, and the cards alone are enough when it does not load. The distance to a place and the dot on the map are worked out on the phone, and the coordinates are never sent. The map never moves to the visitor's location by itself, but moving it does tell the map provider which area is on screen.
 
 The screens are in Japanese (`/ja`) and English (`/en`). `/` follows the language the visitor picked last, then the browser's, then English.
 
@@ -62,6 +62,8 @@ Develop on Node.js 26 or later. Amplify builds and runs the app on Node.js 24, s
 `pnpm install` sets up the git hooks in `lefthook.yml`: a commit formats and lints the staged files, and a push runs `pnpm check`. Skip them once with `LEFTHOOK=0 git push`; CI still runs the same checks.
 
 TypeScript is pinned to 6.0.3: the API client generator did not start with 7.1.2 (2026-12-30).
+
+The map appears only when `MAP_STYLE_URL` is set at build time: the style descriptor URL of Amazon Location Service with its API key (`https://maps.geo.<region>.amazonaws.com/v2/styles/Standard/descriptor?key=<key>`). The browser can read this key, so limit it to `geo-maps:GetTile` and to the app's own addresses. Without the variable the search shows the cards only. The screen tests use a map from `tests/stand-in`.
 
 Shared links find the cover image through `AMPLIFY_APP_URL`. Amplify sets it by itself in production, so never add it with `aws amplifygen3 var set`: the names would conflict and every deployment there would fail. Previews do not get it, so the cover may be missing from links to them.
 

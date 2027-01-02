@@ -654,7 +654,7 @@ test('the market fits a phone in both languages', async ({ app, screen, browser 
     await press(screen, words.go);
     await cards(browser).first().waitFor();
     await fits();
-    await screen.getByRole('button', /Skytree|スカイツリー/).tap(); // 番号を見せたことにできるのは、模擬の相手だけ
+    await screen.getByRole('button', /Observation deck/).tap(); // 番号を見せたことにできるのは、模擬の相手だけ
     await screen.getByLabel(words.wear[0]).selectOption(words.wear[1]);
     await fits();
     await press(screen, words.ask);

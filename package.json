@@ -18,7 +18,7 @@
     "format": "biome format --write .",
     "check": "pnpm gen && git diff --exit-code packages && ael check --no-daemon && pnpm trace && git diff --exit-code docs && pnpm lint && pnpm types && pnpm knip && pnpm dup",
     "test:db": "python3 tests/after_you_db.py migrations/*.sql",
-    "test:screen": "AMPLIFY_BACKEND_URL=http://127.0.0.1:3101 AMPLIFY_BACKEND_PUBLISHABLE_KEY=stand-in pnpm build && E2E_TELEMETRY_DISABLED=1 e2e run",
+    "test:screen": "AMPLIFY_BACKEND_URL=http://127.0.0.1:3101 AMPLIFY_BACKEND_PUBLISHABLE_KEY=stand-in MAP_STYLE_URL=http://127.0.0.1:3101/map/style.json pnpm build && E2E_TELEMETRY_DISABLED=1 e2e run",
     "trace": "node scripts/traceability.mjs"
   },
   "devDependencies": {

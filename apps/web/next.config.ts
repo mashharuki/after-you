@@ -2,10 +2,12 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   transpilePackages: ['@after-you/contract', '@after-you/api-client'],
-  // どちらも公開してよい値。ブラウザが直接サインインするために埋め込む
+  // どれも公開してよい値。ブラウザが直接サインインするために埋め込む
   env: {
     AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL,
     AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
+    // 地図の見た目の URL。入っているキーも公開される前提で、使えるサイトと操作を AWS 側で絞る。無ければ地図を出さない
+    MAP_STYLE_URL: process.env.MAP_STYLE_URL,
   },
   headers: async () => [
     {

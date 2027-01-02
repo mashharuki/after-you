@@ -120,6 +120,27 @@ ael.Requirement("filter_offers_by_kind") {
     rationale = "画面ラフ 2026-12-31 1. 探す"
 }
 
+ael.Requirement("choose_on_a_map") {
+    title = "Choose on a map"
+    statement = "After a search, a person in a hurry sees on a map where the offers are and how much sooner each gets in, and one press on a pin narrows the cards to that place. Simulated offers say so on the pin."
+    description = "探したあと、どこで何分早くなるかが地図のピンで分かり、ピンを押すとその場所のカードだけになる。模擬の条件はピンにも模擬と出る"
+    rationale = "依頼 2027-01-01 地図から視覚的に選ぶ"
+}
+
+ael.Requirement("location_stays_on_the_phone") {
+    title = "The location stays on the phone"
+    statement = "With the current location on, the map shows it and the nearest offers come first, and its coordinates are never sent to anyone."
+    description = "現在地を出すと、地図に点が出てカードが近い順に並ぶ。現在地の座標はどこにも送らない"
+    rationale = "依頼 2027-01-01 GPS と合わせる"
+}
+
+ael.Requirement("cards_without_the_map") {
+    title = "Cards work without the map"
+    statement = "When the map cannot be drawn or does not arrive, the cards alone are enough to choose an offer."
+    description = "地図を描けない、または届かないときも、カードだけで選べる"
+    rationale = "依頼 2027-01-02 地図の機能"
+}
+
 ael.Requirement("offer_shows_the_swap") {
     title = "An offer shows the swap"
     statement = "Before asking, the person in a hurry sees that only the two of them change places, how much sooner they get in, the thanks and the deadline, while the reason for hurrying stays hidden."
@@ -338,6 +359,30 @@ impl.Bind(ref.requirement("filter_offers_by_kind")) {
     verified_by = [
         impl.symbol("one_tap_narrows_the_offers_by_kind")
         impl.symbol("test_offers_are_narrowed_by_kind")
+    ]
+}
+
+impl.Bind(ref.requirement("choose_on_a_map")) {
+    verified_by = [
+        impl.symbol("a_pin_narrows_the_cards_to_its_place")
+        impl.symbol("pins_never_pass_simulated_people_off_as_real")
+        impl.symbol("places_too_close_to_press_apart_share_one_pin")
+        impl.symbol("the_map_opens_on_tokyo_and_can_show_every_place")
+        impl.symbol("the_map_fits_a_phone_in_both_languages")
+        impl.symbol("the_map_speaks_the_language_of_the_screen")
+        impl.symbol("the_zoom_buttons_never_cover_a_pin")
+    ]
+}
+
+impl.Bind(ref.requirement("location_stays_on_the_phone")) {
+    verified_by = [
+        impl.symbol("the_nearest_offers_come_first_and_the_location_stays_on_the_phone")
+    ]
+}
+
+impl.Bind(ref.requirement("cards_without_the_map")) {
+    verified_by = [
+        impl.symbol("the_cards_still_work_when_the_map_does_not_load")
     ]
 }
 
