@@ -123,13 +123,13 @@ test('a person who can wait posts an offer', async ({ app, screen }) => {
   await expect(screen.getByText('Yellow bag')).toBeVisible();
 });
 
-/** 鳴らした音の数を、画面に覚えさせる */
+/** 本当に鳴り始めた音の数を、画面に覚えさせる。断られた音は数えない */
 const countSounds = (browser: Browser) =>
   browser.evaluate(() => {
-    const { start } = OscillatorNode.prototype;
-    OscillatorNode.prototype.start = function (when) {
+    const { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = async function () {
+      await play.call(this);
       document.body.dataset.sounds = String(Number(document.body.dataset.sounds ?? 0) + 1);
-      start.call(this, when);
     };
     return null;
   });
@@ -147,7 +147,7 @@ test('a match shows up with a sound and no press', async ({ app, screen, browser
   });
   await (await someoneElse(app)).takeAt('Ikebukuro');
   await newsArrives(screen, 'It’s a match.');
-  expect(await sounds(browser)).toBeGreaterThan(0);
+  await expect.poll(() => sounds(browser)).toBeGreaterThan(0);
   expect(await browser.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -249,7 +249,17 @@ test('a reopened waiting screen makes a sound after any press', async ({ app, sc
   await screen.getByRole('heading', 'Your offer is up.').tap();
   await (await someoneElse(app)).takeAt('Shin-Osaka');
   await newsArrives(screen, 'It’s a match.');
-  expect(await sounds(browser)).toBeGreaterThan(0);
+  await expect.poll(() => sounds(browser)).toBeGreaterThan(0);
+});
+
+test('a person who waits can try the sound first', async ({ app, screen, browser }) => {
+  await postOffer(app, screen, 'Shibuya Station', () => press(screen, '0.50'));
+  await browser.reload();
+  await heading(screen, 'Your offer is up.');
+  await countSounds(browser);
+  await press(screen, 'Try the sound');
+  await expect.poll(() => sounds(browser)).toBe(1);
+  await expect(screen.getByText(/silent mode and the volume/)).toBeVisible();
 });
 
 test('a quick search still shows the swap in progress', async ({ app, screen, browser }) => {

@@ -171,10 +171,7 @@ export function Market({ lang }: { lang: Lang }) {
   }, [waitingFor, until]);
   useEffect(() => {
     const onLeave = () => leave();
-    const onComeBack = () => {
-      if (document.visibilityState === 'visible') readyToChime(); // 画面ロックなどで止まった音を戻す
-      lookForNews();
-    };
+    const onComeBack = () => lookForNews();
     document.addEventListener('click', readyToChime);
     window.addEventListener('popstate', onLeave);
     document.addEventListener('visibilitychange', onComeBack);

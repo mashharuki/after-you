@@ -230,6 +230,8 @@ export const en: Copy = {
       cancel: 'Cancel',
       withdraw: 'Take the offer down',
       refresh: 'Check for news',
+      trySound: 'Try the sound',
+      soundNote: 'No sound? Check silent mode and the volume.',
     },
   },
 };

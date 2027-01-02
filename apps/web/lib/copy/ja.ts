@@ -238,6 +238,8 @@ export const ja = {
       cancel: '取り消す',
       withdraw: '条件を取り下げる',
       refresh: '今の様子を見る',
+      trySound: '音を試す',
+      soundNote: '音が聞こえないときは、消音（マナーモード）と音量を確かめてください。',
     },
   },
 };

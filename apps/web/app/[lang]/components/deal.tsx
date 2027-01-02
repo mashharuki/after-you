@@ -1,4 +1,5 @@
 import type { Deal, Match, MessageKey } from '@after-you/api-client';
+import { tryChime } from '@/lib/chime';
 import { usdc } from '@/lib/story';
 import base from '../css/demo.module.css';
 import css from '../css/market.module.css';
@@ -89,6 +90,7 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
       {live && (
         <div className={base.actions}>
           {!offer.simulated && <Press tools={tools} label={words.refresh} act={() => run({ do: 'refresh' })} />}
+          {!offer.simulated && <Press tools={tools} label={words.trySound} act={tryChime} />}
           <Press
             tools={tools}
             label={match ? words.cancel : words.withdraw}
@@ -96,6 +98,7 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
           />
         </div>
       )}
+      {live && !offer.simulated && <p>{words.soundNote}</p>}
     </>
   );
 }

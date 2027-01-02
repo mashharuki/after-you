@@ -117,11 +117,15 @@
         },
         "tests::screen::market.e2e::a_match_shows_up_with_a_sound_and_no_press": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "7b9064d3ae58e648c8e4df9ab8a326361662402f72bb1dd14d27da42516f0c81"
+          "body_hash": "8bd1f93faae8e92ae8965b4bf9baf51b705e096cf8f87a3b250c67366ae2bf54"
         },
         "tests::screen::market.e2e::a_new_person_in_the_same_match_is_announced": {
           "file": "tests/screen/market.e2e.ts",
           "body_hash": "9b1e4255f4c2b65b857918dbf7390c9900b4fb26fd96536e34cf6a17dbb32f8f"
+        },
+        "tests::screen::market.e2e::a_person_who_waits_can_try_the_sound_first": {
+          "file": "tests/screen/market.e2e.ts",
+          "body_hash": "bdf1b3c9497b97a7b26477cf35f70c4d33f8e128d4b4916d59d5d474820f32da"
         },
         "tests::screen::market.e2e::a_quick_search_still_shows_the_swap_in_progress": {
           "file": "tests/screen/market.e2e.ts",
@@ -129,7 +133,7 @@
         },
         "tests::screen::market.e2e::a_reopened_waiting_screen_makes_a_sound_after_any_press": {
           "file": "tests/screen/market.e2e.ts",
-          "body_hash": "40c028fa9d33161cd54e17ed008f3ebd64cc5be10dd62ea8bc8ac3f068800a5b"
+          "body_hash": "d5616f440bbf33792786dc29e0cb1dc2a08c07c76b8abfdee8cc51bab4907961"
         },
         "tests::screen::market.e2e::a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left": {
           "file": "tests/screen/market.e2e.ts",
