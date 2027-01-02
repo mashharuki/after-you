@@ -18,13 +18,15 @@ async function currentSession() {
 }
 
 const TRIES = 4;
+/** これより長く待つなら、黙って待たせずに「もう一度」を出す */
+const LONGEST_WAIT = 10_000;
 
 /**
  * 匿名サインインが無いので、使い捨ての宛先で登録する。パスワードはどこにも残さない。
  * バックエンドはパスワードの計算を同時に数人分しか受けず、重なると 429 で断る。
  * 言われた秒数に、人ごとに違う長さを足して待つ。そろって待つと、また重なる
  */
-async function signUp(tries = TRIES): Promise<string> {
+async function signUp(tries = TRIES, giveUpAt = Date.now() + LONGEST_WAIT): Promise<string> {
   backend ??= connect();
   const { data, error } = await backend.auth.signUp.email({
     email: `guest-${crypto.randomUUID()}@example.com`,
@@ -32,10 +34,11 @@ async function signUp(tries = TRIES): Promise<string> {
     name: 'Guest',
   });
   if (data.session) return data.session.access_token;
-  if (error?.status !== 429 || tries <= 1) throw error ?? new Error('sign-up returned no session');
-  const seconds = (error.retryAfter ?? 2) * (1 + Math.random());
-  await new Promise((done) => setTimeout(done, seconds * 1_000));
-  return signUp(tries - 1);
+  const wait = (error?.retryAfter ?? 2) * (1 + Math.random()) * 1_000;
+  if (error?.status !== 429 || tries <= 1 || Date.now() + wait > giveUpAt)
+    throw error ?? new Error('sign-up returned no session');
+  await new Promise((done) => setTimeout(done, wait));
+  return signUp(tries - 1, giveUpAt);
 }
 
 /**

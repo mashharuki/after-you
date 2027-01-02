@@ -136,8 +136,8 @@ ael.Requirement("match_shows_where_to_meet") {
 
 ael.Requirement("news_comes_by_itself") {
     title = "News comes by itself"
-    statement = "While a person looks at the waiting screen, a match, a confirmed swap or a cancellation shows up within seconds with a sound and no press. The checks stop when the screen is hidden, the time runs out or the swap ends."
-    description = "待つ画面を見ている間は、マッチ、成立、取り消しが、押さなくても数秒で音と一緒に出る。画面を隠したとき、期限が過ぎたとき、約束が終わったときは、問い合わせを止める"
+    statement = "While a person looks at the waiting screen, a match, a confirmed swap or a cancellation shows up within seconds with a sound and no press. The checks stop when the screen is hidden, the server says the time ran out or the swap ends, and at most an hour after a match."
+    description = "待つ画面を見ている間は、マッチ、成立、取り消しが、押さなくても数秒で音と一緒に出る。画面を隠したとき、サーバーが期限切れと答えたとき、約束が終わったときは、問い合わせを止める。マッチのあとは、長くても1時間で止める"
     rationale = "依頼 2027-01-01 マッチしたことが気づきにくい"
 }
 
@@ -309,6 +309,8 @@ impl.Bind(ref.requirement("way_out")) {
         impl.symbol("a_press_counts_while_the_screen_checks_for_news")
         impl.symbol("going_back_counts_while_the_screen_waits_for_an_answer")
         impl.symbol("going_back_does_not_hide_a_failed_cancellation")
+        impl.symbol("leaving_with_the_phone_s_back_button_is_not_undone_by_a_late_answer")
+        impl.symbol("a_long_wait_to_start_is_explained_at_once")
         impl.symbol("a_refused_form_brings_the_reason_into_view")
         impl.symbol("taking_an_offer_down_never_drops_an_unseen_match")
         impl.symbol("test_withdrawing_never_drops_a_match_you_have_not_seen")
@@ -355,6 +357,10 @@ impl.Bind(ref.requirement("news_comes_by_itself")) {
     verified_by = [
         impl.symbol("a_match_shows_up_with_a_sound_and_no_press")
         impl.symbol("the_screen_checks_only_while_someone_is_looking_and_time_is_left")
+        impl.symbol("a_match_keeps_checking_after_the_offer_runs_out")
+        impl.symbol("a_new_person_in_the_same_match_is_announced")
+        impl.symbol("a_reopened_waiting_screen_makes_a_sound_after_any_press")
+        impl.symbol("a_quick_search_still_shows_the_swap_in_progress")
         impl.symbol("a_wrong_number_moves_nothing_and_tells_how_many_tries_are_left")
         impl.symbol("the_payer_shows_a_number_and_the_thanks_move_when_it_is_entered")
     ]

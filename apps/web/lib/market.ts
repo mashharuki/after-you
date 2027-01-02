@@ -37,6 +37,8 @@ export type MarketEvent =
   | { type: 'started'; trade: Trade }
   | { type: 'finished'; changes: Changes; note?: Note }
   | { type: 'failed'; note: Note; retry: Trade | null }
+  /** 見ている画面はそのままで、約束だけが分かった */
+  | { type: 'learned'; deal: Deal | null }
   | { type: 'opened'; view: View };
 
 export const OPENING: Market = {
@@ -58,6 +60,8 @@ export function reduceMarket(market: Market, event: MarketEvent): Market {
       return { ...market, ...event.changes, status: { kind: 'ready', note: event.note } };
     case 'failed':
       return { ...market, status: { kind: 'failed', note: event.note, retry: event.retry } };
+    case 'learned':
+      return { ...market, deal: event.deal };
     case 'opened':
       return { ...market, view: event.view, status: { kind: 'ready' } };
   }

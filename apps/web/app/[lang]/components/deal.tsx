@@ -82,7 +82,7 @@ export function DealView({ tools, deal }: { tools: Tools; deal: Deal }) {
       {status === 'done' && <p>{words.swapNow}</p>}
       {match && <Meeting tools={tools} match={match} />}
       {match && role === 'hurrier' && <ShowCode tools={tools} match={match} simulated={offer.simulated} />}
-      {match && role === 'yielder' && <EnterCode tools={tools} match={match} />}
+      {match && role === 'yielder' && <EnterCode key={match.matchId} tools={tools} match={match} />}
       <Terms tools={tools} offer={offer} />
       {status === 'done' && <Wallet tools={tools} wallet={wallet} />}
       {status === 'done' && role === 'yielder' && offer.thanks > 0 && <Word tools={tools} deal={deal} />}

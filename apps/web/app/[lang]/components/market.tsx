@@ -5,7 +5,7 @@ import { chime, readyToChime } from '@/lib/chime';
 import { COPIES } from '@/lib/copy';
 import { isNewcomer } from '@/lib/guest';
 import type { Lang } from '@/lib/lang';
-import { isLive, OPENING, reduceMarket, type Trade, type View } from '@/lib/market';
+import { isLive, type MarketEvent, OPENING, reduceMarket, type Trade, type View } from '@/lib/market';
 import { readyForOffline } from '@/lib/offline';
 import { trade } from '@/lib/trade';
 import base from '../css/demo.module.css';
@@ -20,6 +20,8 @@ import { Press, type Tools } from './press';
 
 /** 相手を待つ間、様子を見に行く間隔 */
 const LOOK_EVERY = 5_000;
+/** 終わりが分からないときに、見に行くのをやめるまでの時間 */
+const GIVE_UP_AFTER = 3_600_000;
 
 export function Market({ lang }: { lang: Lang }) {
   const copy = COPIES[lang];
@@ -30,12 +32,33 @@ export function Market({ lang }: { lang: Lang }) {
 
   /** 人が押すたびに進む。黙って見に行った返事が、あとから押した結果を上書きしないようにする */
   const turn = useRef(0);
+  const pressed = useRef(0);
+  /** 聞いた順の番号。先に聞いた古い約束で、あとから聞いた約束を上書きしないようにする */
+  const order = useRef({ last: 0, shown: 0 });
+  const nextOrder = () => {
+    order.current.last += 1;
+    return order.current.last;
+  };
+  /** 聞いたあとに別のことを押していたら、画面は変えずに約束だけを覚える */
+  const settle = (event: MarketEvent, asked: number, sent: number) => {
+    if (event.type !== 'finished') return;
+    const { deal: found } = event.changes;
+    const fresh = found !== undefined && sent > order.current.shown;
+    if (fresh) order.current.shown = sent;
+    if (turn.current === asked) dispatch(event);
+    else if (fresh) dispatch({ type: 'learned', deal: found });
+  };
   const run = async (command: Trade) => {
     if (busy) return;
     turn.current += 1;
-    if (command.do === 'post' || command.do === 'ask' || command.do === 'refresh') readyToChime();
+    const asked = turn.current;
+    pressed.current = asked;
+    const sent = nextOrder();
     dispatch({ type: 'started', trade: command });
-    dispatch(await trade(command));
+    const event = await trade(command);
+    // 離れたあとでも、失敗は知らせる。次の返事を待っている間は、そちらを優先する
+    if (event.type === 'failed' && pressed.current === asked) dispatch(event);
+    else settle(event, asked, sent);
   };
 
   const open = (next: View) => {
@@ -43,15 +66,14 @@ export function Market({ lang }: { lang: Lang }) {
     dispatch({ type: 'opened', view: next });
   };
   /** 押されていないのに見に行くとき。ボタンを止めず、失敗しても何も言わない */
-  const glance = async (command: Trade) => {
-    const asked = turn.current;
-    const event = await trade(command);
-    if (event.type === 'finished' && turn.current === asked) dispatch(event);
+  const glance = async (command: Trade, asked = turn.current) => {
+    const sent = nextOrder();
+    settle(await trade(command), asked, sent);
   };
 
   const arrive = useEffectEvent(() => {
-    // 確かめている間に何か押した人には、その結果を見せ続ける
-    if (turn.current === 0) glance({ do: 'look' });
+    // 確かめている間に何か押した人には、その結果を見せ続け、進んでいる約束だけを足す
+    glance({ do: turn.current === 0 ? 'look' : 'refresh' }, 0);
   });
   useEffect(() => {
     // はじめての人は、最初に押すまでゲストにしない
@@ -89,7 +111,7 @@ export function Market({ lang }: { lang: Lang }) {
   }, [status, view.at]);
 
   // 約束が進んだときも、下の方を見ている人に見出しから見せる
-  const scene = view.at === 'deal' ? `deal ${deal?.status}` : view.at;
+  const scene = view.at === 'deal' ? `deal ${deal?.status} ${deal?.match?.matchId}` : view.at;
   const seen = useRef(scene);
   useEffect(() => {
     if (seen.current === scene) return;
@@ -116,22 +138,29 @@ export function Market({ lang }: { lang: Lang }) {
       return;
     looking.current = true;
     const asked = turn.current;
+    const sent = nextOrder();
     const event = await trade({ do: 'refresh' });
     looking.current = false;
     if (event.type !== 'finished' || turn.current !== asked) return;
     const now = event.changes.deal;
     if (JSON.stringify(now) === JSON.stringify(deal)) return;
-    dispatch(event);
-    if (now?.status !== deal?.status) chime();
+    settle(event, asked, sent);
+    if (now?.status !== deal?.status || now?.match?.matchId !== deal?.match?.matchId) chime();
   });
-  // 無料枠を使い切らないよう、問い合わせるのは相手を待つ画面を見ている間だけ。期限が過ぎたら、一度確かめて終わる
-  const waitingUntil = view.at === 'deal' && deal && isLive(deal) && !deal.offer.simulated ? deal.offer.until : null;
+  // 無料枠を使い切らないよう、問い合わせるのは相手を待つ画面を見ている間だけ。
+  // 期限が過ぎたかどうかは、端末の時計ではなくサーバーの返事で決める。マッチのあとは、期限が過ぎても会うまで続ける
+  const waitingFor =
+    view.at === 'deal' && deal && isLive(deal) && !deal.offer.simulated
+      ? (deal.match?.matchId ?? deal.offer.offerId)
+      : null;
+  const until = deal && !deal.match ? deal.offer.until : null;
   useEffect(() => {
-    if (!waitingUntil) return;
+    if (!waitingFor) return;
+    const end = (until ? Date.parse(until) : Date.now()) + GIVE_UP_AFTER;
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     const wait = () => {
-      if (stopped || Date.now() >= Date.parse(waitingUntil)) return;
+      if (stopped || Date.now() >= end) return;
       timer = setTimeout(() => lookForNews().finally(wait), LOOK_EVERY);
     };
     wait();
@@ -139,13 +168,18 @@ export function Market({ lang }: { lang: Lang }) {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [waitingUntil]);
+  }, [waitingFor, until]);
   useEffect(() => {
     const onLeave = () => leave();
-    const onComeBack = () => lookForNews();
+    const onComeBack = () => {
+      if (document.visibilityState === 'visible') readyToChime(); // 画面ロックなどで止まった音を戻す
+      lookForNews();
+    };
+    document.addEventListener('click', readyToChime);
     window.addEventListener('popstate', onLeave);
     document.addEventListener('visibilitychange', onComeBack);
     return () => {
+      document.removeEventListener('click', readyToChime);
       window.removeEventListener('popstate', onLeave);
       document.removeEventListener('visibilitychange', onComeBack);
     };
@@ -169,7 +203,6 @@ export function Market({ lang }: { lang: Lang }) {
             market={market}
             open={(offer) => open({ at: 'detail', offer })}
             resume={() => {
-              readyToChime();
               open({ at: 'deal' });
               glance({ do: 'refresh' });
             }}

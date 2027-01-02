@@ -1,6 +1,6 @@
 let sound: AudioContext | undefined;
 
-/** 音は、人が押したときにだけ使えるようになる。あとで鳴らせるよう、待ち始めるボタンで呼んでおく */
+/** 音は、人が押したときにだけ使えるようになる。あとで鳴らせるよう、何か押されるたびに呼んでおく */
 export function readyToChime() {
   try {
     sound ??= new AudioContext();

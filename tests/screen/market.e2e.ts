@@ -5,7 +5,12 @@ const BACKEND = 'http://127.0.0.1:3101';
 const WEAR = 'yellow_bag';
 
 type Card = { offerId: string; simulated: boolean };
-type Deal = { status: string; wallet: object; match: { matchId: string; code: string | null } | null };
+type Deal = {
+  status: string;
+  offer: { offerId: string };
+  wallet: object;
+  match: { matchId: string; code: string | null } | null;
+};
 type Terms = { spot: string; kind?: string; line?: string; minutesSooner?: number; thanks?: number };
 
 /** 別のスマホを持つ、もう1人。画面と同じ API だけを使う */
@@ -44,6 +49,10 @@ async function someoneElse(app: App) {
       return call('POST', `/offers/${offer?.offerId}/ask`, { wear: WEAR });
     },
     deal: () => call('GET', '/deal') as Promise<Deal>,
+    cancel: async () => {
+      const { offer, match } = (await call('GET', '/deal')) as Deal;
+      return call('POST', `/offers/${offer.offerId}/cancel`, { matchId: match?.matchId ?? null });
+    },
     /** 相手の画面で見た番号を入力する */
     enter: async (code: string) => {
       const { match } = (await call('GET', '/deal')) as Deal;
@@ -114,9 +123,9 @@ test('a person who can wait posts an offer', async ({ app, screen }) => {
   await expect(screen.getByText('Yellow bag')).toBeVisible();
 });
 
-test('a match shows up with a sound and no press', async ({ app, screen, browser }) => {
-  await app.open('/en/offers');
-  await browser.evaluate(() => {
+/** 鳴らした音の数を、画面に覚えさせる */
+const countSounds = (browser: Browser) =>
+  browser.evaluate(() => {
     const { start } = OscillatorNode.prototype;
     OscillatorNode.prototype.start = function (when) {
       document.body.dataset.sounds = String(Number(document.body.dataset.sounds ?? 0) + 1);
@@ -124,17 +133,21 @@ test('a match shows up with a sound and no press', async ({ app, screen, browser
     };
     return null;
   });
+const sounds = (browser: Browser) => browser.evaluate(() => Number(document.body.dataset.sounds ?? 0));
+
+test('a match shows up with a sound and no press', async ({ app, screen, browser }) => {
+  await app.open('/en/offers');
+  await countSounds(browser);
   await fillOffer(screen, 'Ikebukuro Station', 'Car 1', () => press(screen, '0.50'));
   await heading(screen, 'Your offer is up.');
-  const sounds = () => browser.evaluate(() => Number(document.body.dataset.sounds ?? 0));
-  expect(await sounds()).toBe(0);
+  expect(await sounds(browser)).toBe(0);
   await browser.evaluate(() => {
     window.scrollTo(0, document.body.scrollHeight);
     return null;
   });
   await (await someoneElse(app)).takeAt('Ikebukuro');
   await newsArrives(screen, 'It’s a match.');
-  expect(await sounds()).toBeGreaterThan(0);
+  expect(await sounds(browser)).toBeGreaterThan(0);
   expect(await browser.evaluate(() => scrollY)).toBe(0);
 });
 
@@ -143,7 +156,12 @@ test('the screen checks only while someone is looking and time is left', async (
   let until: string | undefined;
   await browser.route('**/api/v1/deal', async (route) => {
     checks += 1;
-    await route.continue();
+    if (!until) return route.continue();
+    const answer = await route.fetch();
+    const deal = (await answer.json()) as { offer: object };
+    // 期限の直前に聞いた返事は、期限のあとに「待っている」と届く
+    const status = checks === 1 ? 'waiting' : 'expired';
+    await route.fulfill({ status: 200, json: { ...deal, status, offer: { ...deal.offer, until } } });
   });
   await browser.route('**/api/v1/offers', async (route) => {
     if (!until) return route.continue();
@@ -168,11 +186,105 @@ test('the screen checks only while someone is looking and time is left', async (
   await press(screen, 'Take the offer down');
   await heading(screen, 'This swap is off.');
 
-  until = new Date(Date.now() - 60_000).toISOString();
-  await postOffer(app, screen, 'Shinjuku Station', () => press(screen, '0.50'));
+  await press(screen, 'Back to search');
   checks = 0;
+  until = new Date(Date.now() - 1_000).toISOString();
+  await fillOffer(screen, 'Shinjuku Station', 'Car 1', () => press(screen, '0.50'));
+  await expect(screen.getByRole('heading', 'Time ran out.')).toBeVisible({ timeout: 20_000 });
+  const asked = checks;
   await pause(7_000);
-  expect(checks).toBe(0);
+  expect(checks).toBe(asked);
+});
+
+/** 画面に届く約束の期限だけを、過ぎたことにする */
+async function pretendTimeIsUp(browser: Browser) {
+  const until = new Date(Date.now() - 1_000).toISOString();
+  await browser.route(/\/api\/v1\/(deal|offers\/[^/]+\/ask)$/, async (route) => {
+    const answer = await route.fetch();
+    const deal = (await answer.json()) as { offer: object } | null;
+    await route.fulfill({ status: answer.status, json: deal && { ...deal, offer: { ...deal.offer, until } } });
+  });
+}
+
+test('a match keeps checking after the offer runs out', async ({ app, screen, browser }) => {
+  const other = await someoneElse(app);
+  await other.offer({ spot: 'haneda' });
+  await search(app, screen, 'Haneda');
+  await pretendTimeIsUp(browser);
+  await cards(browser).tap();
+  await askOnTerms(screen);
+  await other.enter(await shownCode(screen, browser));
+  await newsArrives(screen, 'The swap is confirmed.');
+});
+
+test('a new person in the same match is announced', async ({ app, screen, browser }) => {
+  await app.open('/en/offers');
+  await countSounds(browser);
+  await fillOffer(screen, 'Akihabara Station', 'Car 1', () => press(screen, '0.50'));
+  await heading(screen, 'Your offer is up.');
+  const first = await someoneElse(app);
+  await first.takeAt('Akihabara');
+  await newsArrives(screen, 'It’s a match.');
+  await screen.getByLabel(/^The 4-digit number/).fill('12');
+  const before = await sounds(browser);
+  await browser.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+    return null;
+  });
+  // 画面が見に行く前に、相手が入れ替わる
+  await browser.route('**/api/v1/deal', (route) => route.abort());
+  await first.cancel();
+  await (await someoneElse(app)).takeAt('Akihabara');
+  await browser.unroute('**/api/v1/deal');
+  await expect.poll(() => sounds(browser), { timeout: 12_000 }).toBeGreaterThan(before);
+  await expect(screen.getByLabel(/^The 4-digit number/)).toHaveValue('');
+  expect(await browser.evaluate(() => scrollY)).toBe(0);
+});
+
+test('a reopened waiting screen makes a sound after any press', async ({ app, screen, browser }) => {
+  await postOffer(app, screen, 'Shin-Osaka Station', () => press(screen, '0.50'));
+  await browser.reload();
+  await heading(screen, 'Your offer is up.');
+  await countSounds(browser);
+  await screen.getByRole('heading', 'Your offer is up.').tap();
+  await (await someoneElse(app)).takeAt('Shin-Osaka');
+  await newsArrives(screen, 'It’s a match.');
+  expect(await sounds(browser)).toBeGreaterThan(0);
+});
+
+test('a quick search still shows the swap in progress', async ({ app, screen, browser }) => {
+  await postOffer(app, screen, 'Tokyo Disneyland', () => press(screen, '0.50'));
+  for (const slow of ['**/auth/get-session*', '**/api/v1/deal']) {
+    let first = true;
+    await browser.route(slow, async (route) => {
+      const late = first;
+      first = false;
+      if (late) await pause(1_500);
+      await route.continue();
+    });
+    await search(app, screen, 'Ueno Zoo');
+    await expect(screen.getByRole('button', 'See your swap in progress')).toBeVisible();
+    await expect(cards(browser)).toHaveCount(1);
+    await browser.unroute(slow);
+  }
+});
+
+test('leaving with the phone’s back button is not undone by a late answer', async ({ app, screen, browser }) => {
+  await postOffer(app, screen, 'Osaka Station', () => press(screen, '0.50'));
+  await browser.route('**/api/v1/deal', async (route) => {
+    await pause(1_500);
+    await route.continue();
+  });
+  await browser.evaluate(async () => {
+    [...document.querySelectorAll('button')].find((button) => button.textContent === 'Check for news')?.click();
+    await new Promise((done) => setTimeout(done, 200));
+    history.back();
+    return null;
+  });
+  await heading(screen, 'Find someone who can wait.');
+  await pause(2_500);
+  await heading(screen, 'Find someone who can wait.');
+  await expect(screen.getByRole('button', 'See your swap in progress')).toBeVisible();
 });
 
 test('a station name finds open offers soonest first', async ({ app, screen, browser }) => {
